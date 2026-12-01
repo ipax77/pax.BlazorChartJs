@@ -9,7 +9,9 @@
 
 Release | Chart.js | Tested Chart.js
 ---|---|---
-&gt;= 0.5.0 | **4.x** | 4.6.1
+&gt;= 0.5.0 | **4.x** | 4.6.2
+
+The library targets the latest Chart.js 4.x release. The tested version above records a test run, not a required or default version. The default `chart.js@4/dist/chart.umd.min.js` CDN URL follows the latest 4.x release and loads the UMD bundle.
 
 ## Highlights
 
@@ -37,6 +39,8 @@ The Chart.js sample gallery mirrors the official sample set as runnable Blazor c
 
 ## Installation
 
+**Using a coding agent?** Give it the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md): "Read this guide, check my installed package version, and use its examples when adding charts." It covers interactive rendering, exact update APIs, callbacks, and troubleshooting. [llms.txt](https://github.com/ipax77/pax.BlazorChartJs/blob/main/llms.txt) indexes the documentation. Both files are also included as passive documentation in the NuGet package; agents do not necessarily discover them automatically.
+
 ```powershell
 dotnet add package pax.BlazorChartJs
 ```
@@ -46,7 +50,7 @@ Program.cs:
     builder.Services.AddChartJs(options =>
     {
         // default
-        options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js";
+        options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
         options.ChartJsPluginDatalabelsLocation = "https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2";
     });
 ```
@@ -60,7 +64,7 @@ If you want to serve Chart.js locally, you can provide your own URLs:
     });
 ```
 
-The wrapper uses [Blazor JavaScript isolation](https://learn.microsoft.com/en-us/aspnet/core/blazor/javascript-interoperability/?view=aspnetcore-6.0#javascript-isolation-in-javascript-modules-1), so consumers do not need to add a global interop script to the page and the module does not pollute the global JavaScript namespace.
+The wrapper uses [Blazor JavaScript isolation](https://learn.microsoft.com/en-us/aspnet/core/blazor/javascript-interoperability/call-javascript-from-dotnet?view=aspnetcore-10.0#javascript-isolation-in-javascript-modules), so consumers do not need to add a global interop script to the page and the module does not pollute the global JavaScript namespace.
 
 ## Minimal chart
 
@@ -249,6 +253,12 @@ Several chart functions are available in the ChartComponent, e.g.:
 - `ChartComponent.GetChartImage(...)`
 - `ChartComponent.ToggleDataVisibility(...)`
 
+### Errors and Blazor Server
+
+Wrap charts in an `ErrorBoundary` inside the interactive component tree to handle genuine initialization and config-update failures. Config helpers return before browser work completes; asynchronous failures are delivered through Blazor's error handling. Expected `JSDisconnectedException` failures from component-managed operations remain quiet, including during Server circuit disconnects. Existing cancellation and teardown handling is preserved. Missed updates are not automatically replayed after reconnection.
+
+See the [error-handling sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor) for chart-level boundaries and recovery by correcting the configuration and recreating the chart. These diagnostics are available starting with v0.9.2.
+
 ## Contributing
 
 We really like people helping us with the project. Nevertheless, take your time to read our contributing guidelines [here](https://github.com/ipax77/pax.BlazorChartJs/blob/main/CONTRIBUTING.md).
@@ -272,7 +282,17 @@ The bundle command writes the single shipped module to `wwwroot/chartJsInterop.j
 
 ## Changelog
 
-<details open="open"><summary>v0.9.1</summary>
+<details open="open"><summary>v0.9.2</summary>
+
+- Changed the default `ChartJsLocation` from `https://cdn.jsdelivr.net/npm/chart.js` to `https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js`, following the latest Chart.js 4.x release with an explicit UMD bundle and avoiding automatic upgrades to a new major version.
+- **Behavior change:** genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.
+- Preserved expected Server disconnect, cancellation, and teardown handling. Prerender cleanup no longer imports the JS module, and a failed module import is not reported a second time during cleanup.
+- Added a consumer guide and `llms.txt` documentation index, included in the NuGet package and published sample site. Updated `AGENTS.md` with verified setup, test, and diagnostic guidance.
+- Added a chart-level error-boundary and recovery sample, plus lifecycle and Interactive Server regression coverage for disconnects, reconnection, and disposal.
+
+</details>
+
+<details><summary>v0.9.1</summary>
 
 >- Added `UpdateAnimation` support for smooth dataset changes. `SetDatasetsSmooth(..., updateAnimation: "addFromLeft")` can now pass validated Chart.js update modes to `chart.update(...)`, including custom transitions and `"none"`. [sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/BubbleChartComp.razor)
 >- Validated smooth update animation modes in the TypeScript interop. Built-in modes such as `default`, `active`, `hide`, `show`, `reset`, `resize`, and `none` are accepted, while custom modes must exist in chart transitions.

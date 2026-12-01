@@ -2,6 +2,14 @@
 
 The Playwright test project starts the local `pax.BlazorChartJs.wasmtest` app for the test run and stops it after the run.
 
+The error-handling fixtures also start `tests/pax.BlazorChartJs.servertest`, a minimal Interactive Server host on a separate loopback port. It uses the shared error-handling sample, prerenders before becoming interactive, and exposes test-only circuit observations. The suite verifies boundaries, recovery, disposal, and an update during disconnection followed by reconnection to the same circuit. Both processes are stopped at the end of the run. `PWTESTS_SampleBaseUrl` overrides only the WASM target; Server tests always use the local test host.
+
+To run diagnostics coverage alone:
+
+```powershell
+dotnet test .\tests\pax.BlazorChartJs.pwtests\pax.BlazorChartJs.pwtests.csproj --filter FullyQualifiedName~ErrorHandlingTests
+```
+
 ## One-time setup
 
 Build the Playwright project and install its Chromium browser assets:

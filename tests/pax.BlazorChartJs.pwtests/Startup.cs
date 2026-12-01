@@ -20,6 +20,27 @@ public static class Startup
 
     private static Process? sampleHost;
     private static string? sampleBaseUrl;
+    private static Process? serverHost;
+    private static string? serverBaseUrl;
+
+    public static async Task<string> GetServerBaseUrlAsync()
+    {
+        await hostLock.WaitAsync();
+        try
+        {
+            if (serverBaseUrl is null)
+            {
+                serverBaseUrl = $"http://127.0.0.1:{GetAvailableLoopbackPort()}";
+                serverHost = StartHost(serverBaseUrl, Path.Combine("tests", "pax.BlazorChartJs.servertest", "pax.BlazorChartJs.servertest.csproj"));
+                await WaitForSampleHostAsync(serverBaseUrl + "/health", serverHost);
+            }
+            return serverBaseUrl;
+        }
+        finally
+        {
+            hostLock.Release();
+        }
+    }
 
     public static string GetSampleBaseUrl()
     {
@@ -63,6 +84,18 @@ public static class Startup
         await hostLock.WaitAsync();
         try
         {
+            if (serverHost is not null)
+            {
+                if (!serverHost.HasExited)
+                {
+                    serverHost.Kill(entireProcessTree: true);
+                    await serverHost.WaitForExitAsync();
+                }
+                serverHost.Dispose();
+                serverHost = null;
+                serverBaseUrl = null;
+            }
+
             if (sampleHost is null)
             {
                 return;
@@ -84,13 +117,12 @@ public static class Startup
     }
 
     private static Process StartSampleHost(string baseUrl)
+        => StartHost(baseUrl, Path.Combine("src", "pax.BlazorChartJs.wasmtest", "pax.BlazorChartJs.wasmtest.csproj"));
+
+    private static Process StartHost(string baseUrl, string relativeProjectPath)
     {
         var repositoryRoot = FindRepositoryRoot();
-        var projectPath = Path.Combine(
-            repositoryRoot,
-            "src",
-            "pax.BlazorChartJs.wasmtest",
-            "pax.BlazorChartJs.wasmtest.csproj");
+        var projectPath = Path.Combine(repositoryRoot, relativeProjectPath);
 
         var startInfo = new ProcessStartInfo("dotnet")
         {
@@ -106,6 +138,7 @@ public static class Startup
         startInfo.ArgumentList.Add(projectPath);
         startInfo.ArgumentList.Add("--no-launch-profile");
         startInfo.Environment["ASPNETCORE_URLS"] = baseUrl;
+        startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
 
         var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Failed to start the Playwright WASM sample host.");
@@ -198,7 +231,7 @@ public static class Startup
         }
     }
 
-    private static string GetHostOutput()
+    internal static string GetHostOutput()
     {
         lock (hostOutput)
         {

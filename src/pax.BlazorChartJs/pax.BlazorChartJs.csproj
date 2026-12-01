@@ -9,12 +9,12 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/ipax77/pax.BlazorChartJs</RepositoryUrl>
     <PackageTags>blazor;dotnet;wrapper;chartjs</PackageTags>
-    <AssemblyVersion>0.9.1.0</AssemblyVersion>
+    <AssemblyVersion>0.9.2.0</AssemblyVersion>
     <Owners>Philipp Hetzner</Owners>
     <Authors>Philipp Hetzner</Authors>
-    <Version>0.9.1</Version>
-	  <FileVersion>0.9.1.0</FileVersion>
-    <PackageVersion>0.9.1</PackageVersion>
+    <Version>0.9.2</Version>
+	  <FileVersion>0.9.2.0</FileVersion>
+    <PackageVersion>0.9.2</PackageVersion>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>    
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
@@ -34,6 +34,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\..\docs\llm-guide.md" Pack="true" PackagePath="docs/" />
+    <None Include="..\..\llms.txt" Pack="true" PackagePath="/" />
     <None Include="..\..\README.md">
       <Pack>True</Pack>
       <PackagePath>.</PackagePath>

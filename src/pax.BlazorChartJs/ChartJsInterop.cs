@@ -17,7 +17,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
                       //   ILogger<ChartJsInterop> logger,
                       IOptions<ChartJsSetupOptions>? options) : IAsyncDisposable
 {
-    private const string ChartJsInteropVersion = "0.9.1";
+    private const string ChartJsInteropVersion = "0.9.2";
     private const string ChartJsFunctionMarkerProperty = "\"__chartJsFunction\"";
     private readonly ChartJsSetupOptions? setupOptions = options?.Value;
     private readonly Lazy<Task<IJSObjectReference>> moduleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>(
@@ -456,9 +456,28 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
 
     internal async ValueTask DisposeChart(Guid configGuid)
     {
+        // Prerendered components never import the module. A failed import has already
+        // been reported by the operation that requested it; do not report it again here.
+        if (!moduleTask.IsValueCreated)
+        {
+            return;
+        }
+
+        var pendingModule = moduleTask.Value;
+        IJSObjectReference module;
         try
         {
-            var module = await moduleTask.Value.ConfigureAwait(false);
+            module = await pendingModule.ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // The operation awaiting this same import already reports its failure.
+        catch (Exception) when (!pendingModule.IsCompletedSuccessfully)
+        {
+            return;
+        }
+#pragma warning restore CA1031
+
+        try
+        {
             await module.InvokeVoidAsync("disposeChart", configGuid).ConfigureAwait(false);
         }
         catch (AggregateException) { }
@@ -588,9 +607,21 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
 
         if (moduleTask.IsValueCreated)
         {
+            var pendingModule = moduleTask.Value;
+            IJSObjectReference module;
             try
             {
-                var module = await moduleTask.Value.ConfigureAwait(false);
+                module = await pendingModule.ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // The operation awaiting this same import already reports its failure.
+            catch (Exception) when (!pendingModule.IsCompletedSuccessfully)
+            {
+                return;
+            }
+#pragma warning restore CA1031
+
+            try
+            {
                 await module.DisposeAsync().ConfigureAwait(false);
             }
             catch (JSDisconnectedException)

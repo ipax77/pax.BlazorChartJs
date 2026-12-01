@@ -6,8 +6,13 @@ using System.Text.Json;
 namespace pax.BlazorChartJs;
 
 /// <summary>
-/// ChartComponent
+/// Renders a Chart.js chart after the component becomes interactive.
 /// </summary>
+/// <remarks>
+/// Wait for <see cref="ChartJsInitEvent"/> before sending updates. Initialization and
+/// config-driven update failures are handled by Blazor, including an enclosing error boundary.
+/// Expected JS disconnects and teardown races are ignored.
+/// </remarks>
 public partial class ChartComponent : ComponentBase, IAsyncDisposable
 {
     private bool isDisposed;
@@ -21,15 +26,16 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
 #pragma warning restore CA1024    
 
     /// <summary>
-    /// ChartGuid - chart canvas id
+    /// The configuration owned by this chart. Keep this instance for the component's lifetime;
+    /// use its update helpers to change a rendered chart, or recreate the component with a new key.
     /// </summary>
     [Parameter]
     [EditorRequired]
     public ChartJsConfig ChartJsConfig { get; set; } = default!;
 
     /// <summary>
-    /// ChartJsEvent - set required events to true to trigger
-    /// e.g. config.Options.Plugins.Legend.OnClickEvent = true
+    /// Receives chart initialization and enabled chart events. Other events require their
+    /// option flags, for example config.Options.Plugins.Legend.OnClickEvent = true.
     /// </summary>
     [Parameter]
     public EventCallback<ChartJsEvent> OnEventTriggered { get; set; }
@@ -176,7 +182,7 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
     /// <param name="firstRender"></param>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && dotNetHelper != null)
+        if (firstRender && !isDisposed && dotNetHelper != null)
         {
             try
             {
@@ -197,7 +203,8 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
             }
             catch (ObjectDisposedException) { }
             catch (OperationCanceledException) { }
-            catch (JSException) { }
+            catch (JSDisconnectedException) { }
+            catch (JSException) when (isDisposed) { }
         }
         base.OnAfterRender(firstRender);
     }
@@ -404,9 +411,16 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await DisposeAsyncCore(true).ConfigureAwait(false);
-        dotNetHelper?.Dispose();
-        GC.SuppressFinalize(this);
+        try
+        {
+            await DisposeAsyncCore(true).ConfigureAwait(false);
+        }
+        finally
+        {
+            dotNetHelper?.Dispose();
+            dotNetHelper = null;
+            GC.SuppressFinalize(this);
+        }
     }
 
     protected virtual async ValueTask DisposeAsyncCore(bool disposing)
@@ -452,5 +466,13 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
         catch (OperationCanceledException) { }
         catch (JSDisconnectedException) { }
         catch (JSException) when (isDisposed) { }
+#pragma warning disable CA1031 // Forward every unexpected event-handler failure to Blazor's renderer.
+        catch (Exception exception)
+        {
+            // Config events are async void: rethrowing here bypasses the component's
+            // error boundary. Dispatch the original exception through Blazor instead.
+            await DispatchExceptionAsync(exception).ConfigureAwait(false);
+        }
+#pragma warning restore CA1031
     }
 }

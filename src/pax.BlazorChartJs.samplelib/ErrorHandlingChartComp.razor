@@ -1,0 +1,90 @@
+@using pax.BlazorChartJs
+
+<p>Each chart has its own error boundary. Correct the configuration and recreate the chart to recover.</p>
+<p>This diagnostic sample displays exception details; production apps should log details and show a friendly message.</p>
+<div>
+    <button type="button" @onclick="FailInitialization">Fail initialization</button>
+    <button type="button" @onclick="FailUpdate" disabled="@(!ready)">Fail update</button>
+    <button type="button" @onclick="Recover">Recover chart</button>
+    <button type="button" @onclick="UpdateLabels" disabled="@(!ready)">Update labels</button>
+    <button type="button" @onclick="ToggleChart">Toggle chart</button>
+</div>
+<p data-testid="chart-status">@(ready ? "Ready" : "Not ready")</p>
+<div data-testid="failing-chart" style="position: relative; max-width: 600px;">
+    @if (showChart)
+    {
+        <ErrorBoundary @key="config">
+            <ChildContent>
+                <ChartComponent ChartJsConfig="config" OnEventTriggered="ChartEvent" />
+            </ChildContent>
+            <ErrorContent Context="error">
+                <pre role="alert" data-testid="chart-error">@error.Message</pre>
+            </ErrorContent>
+        </ErrorBoundary>
+    }
+</div>
+<div data-testid="healthy-chart" style="position: relative; max-width: 600px;">
+    <ErrorBoundary>
+        <ChartComponent ChartJsConfig="healthyConfig" />
+    </ErrorBoundary>
+</div>
+
+@code {
+    private ChartJsConfig config = CreateConfig();
+    private readonly ChartJsConfig healthyConfig = CreateConfig();
+    private bool ready;
+    private bool showChart = true;
+    private int updates;
+
+    private static ChartJsConfig CreateConfig(bool invalid = false) => new()
+    {
+        Type = ChartType.bar,
+        Data = new ChartJsData
+        {
+            Labels = ["Jan", "Feb", "Mar"],
+            Datasets = [new BarDataset { Label = "Values", Data = [1, 2, 3] }]
+        },
+        Options = new ChartJsOptions
+        {
+            OnClick = invalid ? ChartJsFunction.FromName("missingDiagnosticCallback") : null
+        }
+    };
+
+    private void ChartEvent(ChartJsEvent chartEvent)
+    {
+        if (chartEvent is ChartJsInitEvent)
+        {
+            ready = true;
+        }
+    }
+
+    private void FailInitialization()
+    {
+        ready = false;
+        showChart = true;
+        config = CreateConfig(invalid: true);
+    }
+
+    private void FailUpdate()
+    {
+        ready = false;
+        config.Options!.OnClick = ChartJsFunction.FromName("missingDiagnosticCallback");
+        config.UpdateChartOptions();
+    }
+
+    private void Recover()
+    {
+        ready = false;
+        showChart = true;
+        config = CreateConfig();
+    }
+
+    // Also used by the Server test host to exercise updates during a circuit disconnect.
+    public void UpdateLabels() => config.SetLabels(["Apr", $"Update {++updates}", "Jun"]);
+
+    private void ToggleChart()
+    {
+        ready = false;
+        showChart = !showChart;
+    }
+}
