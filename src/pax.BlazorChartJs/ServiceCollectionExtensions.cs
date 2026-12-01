@@ -29,10 +29,10 @@ public static class ServiceCollectionExtensions
 public record ChartJsSetupOptions
 {
     /// <summary>
-    /// Chart.js Javascript location (default cdn.jsdelivr.net).
+    /// Chart.js JavaScript location (defaults to the latest 4.x UMD bundle on cdn.jsdelivr.net).
     /// It can also be a local path to wwwroot folder e.g. "/_content/myrazorclasslib/js/chart.umd.min.js".
     /// </summary>
-    public string ChartJsLocation { get; set; } = "https://cdn.jsdelivr.net/npm/chart.js";
+    public string ChartJsLocation { get; set; } = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
     /// <summary>
     /// chartjs-plugin-datalabels.js location (default cdn.jsdelivr.net)
     /// The plugin will only be loaded if it is set in the chart options.

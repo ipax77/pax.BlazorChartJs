@@ -10,35 +10,39 @@ The current source targets .NET 10 and wraps Chart.js 4.x. The examples use the 
 dotnet add package pax.BlazorChartJs
 ```
 
-In `Program.cs`, before building the host:
+In `Program.cs`, before building the host (the URL shown is the library default):
 
 ```csharp
 using pax.BlazorChartJs;
 
 builder.Services.AddChartJs(options =>
 {
-    options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js";
+    options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
 });
 ```
 
-The library loads its isolated interop module and Chart.js; no global wrapper script tag is needed. The example pins the tested Chart.js version for reproducibility. The library's default CDN URL is unversioned. Local script URLs are supported too; account for the app's base path.
+The library targets the latest Chart.js **4.x** release. The `@4` URL above follows the latest release within that major version; it does not pin a specific minor or patch version. The README's tested-version entry records a test run, not a required or default Chart.js version.
+
+The library loads its isolated interop module and Chart.js; no global wrapper script tag is needed. You can use `builder.Services.AddChartJs()` to accept the default `@4` UMD URL without configuring it explicitly. Local script URLs are supported too; account for the app's base path.
 
 Charts require browser interactivity. A standalone WASM app is already interactive. In a Blazor Web App, enable an interactive render mode in the host and use it on the page or an ancestor. For example, a server page can declare `@rendermode InteractiveServer` with `@using static Microsoft.AspNetCore.Components.Web.RenderMode`. Static SSR alone cannot render a chart. Register `AddChartJs` in every host that renders the component; Interactive Auto typically needs registration in both server and client projects. JS initialization happens after interactive rendering, not during prerendering.
 
-## Complete chart with a targeted update
+## Complete chart with value and legend/options updates
 
-Use this as a Razor component in an interactive app. It needs no CSS framework.
+Use this as a Razor component in an interactive app. It needs no CSS framework. Both buttons wait for initialization; the legend button demonstrates the complete options initializer and update notification.
 
 ```razor
 @using pax.BlazorChartJs
 
 <button type="button" @onclick="UpdateValues" disabled="@(!ready)">Update values</button>
+<button type="button" @onclick="ToggleLegend" disabled="@(!ready)">@(legendVisible ? "Hide legend" : "Show legend")</button>
 <div style="position: relative; max-width: 600px;">
     <ChartComponent ChartJsConfig="config" OnEventTriggered="ChartEvent" />
 </div>
 
 @code {
     private bool ready;
+    private bool legendVisible = true;
     private readonly ChartJsConfig config = new()
     {
         Type = ChartType.bar,
@@ -46,6 +50,13 @@ Use this as a Razor component in an interactive app. It needs no CSS framework.
         {
             Labels = ["Jan", "Feb", "Mar"],
             Datasets = [new BarDataset { Id = "sales", Label = "Sales", Data = [1, 2, 3] }]
+        },
+        Options = new ChartJsOptions
+        {
+            Plugins = new Plugins
+            {
+                Legend = new Legend { Display = true }
+            }
         }
     };
 
@@ -65,10 +76,20 @@ Use this as a Razor component in an interactive app. It needs no CSS framework.
             ["sales"] = new List<object> { 4, 5, 6 }
         });
     }
+
+    private void ToggleLegend()
+    {
+        if (!ready) return;
+        legendVisible = !legendVisible;
+        config.Options!.Plugins!.Legend!.Display = legendVisible;
+        config.UpdateChartOptions();
+    }
 }
 ```
 
-The executable [README sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ReadmeChartComp.razor) demonstrates the same readiness and update pattern.
+`Options`, `Plugins`, and `Legend` are nullable; this example explicitly creates all three, so the handler can use `!`. `Legend.Display` is a `bool?`; the separate `legendVisible` field gives this example an explicit initial state. Changing `Display` alone does not update the browser: call `UpdateChartOptions()` afterward. Keep the existing config and chart instance.
+
+The executable [README sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ReadmeChartComp.razor) demonstrates the same readiness and value-update pattern.
 
 ## Choose an update operation
 

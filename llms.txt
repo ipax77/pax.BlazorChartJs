@@ -6,7 +6,7 @@ Use the consumer guide when integrating the NuGet package. Check the installed v
 
 ## Start here
 
-- [Consumer guide](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/docs/llm-guide.md): Setup, interactive rendering, complete chart, updates, callbacks, diagnostics, and examples.
+- [Consumer guide](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/docs/llm-guide.md): Setup, interactive rendering, complete chart with value and legend/options updates, callbacks, diagnostics, and examples.
 - [README](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/README.md): Installation, features, and version changelog.
 - [Repository instructions](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/AGENTS.md): Build, test, and contribution conventions.
 

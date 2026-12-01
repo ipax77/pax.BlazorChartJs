@@ -11,6 +11,8 @@ Release | Chart.js | Tested Chart.js
 ---|---|---
 &gt;= 0.5.0 | **4.x** | 4.6.2
 
+The library targets the latest Chart.js 4.x release. The tested version above records a test run, not a required or default version. The default `chart.js@4/dist/chart.umd.min.js` CDN URL follows the latest 4.x release and loads the UMD bundle.
+
 ## Highlights
 
 - Typed chart configuration models for common Chart.js charts, datasets, scales, plugins, callbacks, and scriptable/indexable options.
@@ -48,7 +50,7 @@ Program.cs:
     builder.Services.AddChartJs(options =>
     {
         // default
-        options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js";
+        options.ChartJsLocation = "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js";
         options.ChartJsPluginDatalabelsLocation = "https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2";
     });
 ```
@@ -62,7 +64,7 @@ If you want to serve Chart.js locally, you can provide your own URLs:
     });
 ```
 
-The wrapper uses [Blazor JavaScript isolation](https://learn.microsoft.com/en-us/aspnet/core/blazor/javascript-interoperability/?view=aspnetcore-6.0#javascript-isolation-in-javascript-modules-1), so consumers do not need to add a global interop script to the page and the module does not pollute the global JavaScript namespace.
+The wrapper uses [Blazor JavaScript isolation](https://learn.microsoft.com/en-us/aspnet/core/blazor/javascript-interoperability/call-javascript-from-dotnet?view=aspnetcore-10.0#javascript-isolation-in-javascript-modules), so consumers do not need to add a global interop script to the page and the module does not pollute the global JavaScript namespace.
 
 ## Minimal chart
 
@@ -282,6 +284,7 @@ The bundle command writes the single shipped module to `wwwroot/chartJsInterop.j
 
 <details open="open"><summary>v0.9.2</summary>
 
+- Changed the default `ChartJsLocation` from `https://cdn.jsdelivr.net/npm/chart.js` to `https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js`, following the latest Chart.js 4.x release with an explicit UMD bundle and avoiding automatic upgrades to a new major version.
 - **Behavior change:** genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.
 - Preserved expected Server disconnect, cancellation, and teardown handling. Prerender cleanup no longer imports the JS module, and a failed module import is not reported a second time during cleanup.
 - Added a consumer guide and `llms.txt` documentation index, included in the NuGet package and published sample site. Updated `AGENTS.md` with verified setup, test, and diagnostic guidance.
