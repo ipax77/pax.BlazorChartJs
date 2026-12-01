@@ -2,7 +2,7 @@
 
 This guide is for coding agents and developers adding charts to an application. For work on the library itself, read [AGENTS.md](https://github.com/ipax77/pax.BlazorChartJs/blob/main/AGENTS.md).
 
-The current source targets .NET 10 and wraps Chart.js 4.x. The examples use the 0.9.1 API; the error-boundary behavior described below is an unreleased improvement after 0.9.1. Check the application's installed package version before using newer APIs. This package is `pax.BlazorChartJs`, not `ChartJs.Blazor` or another wrapper. Prefer these examples and the matching source/tag over remembered APIs from other packages.
+The current source targets .NET 10 and wraps Chart.js 4.x. The examples use the 0.9.2 API, including the error-boundary behavior introduced in 0.9.2. Check the application's installed package version before using newer APIs. This package is `pax.BlazorChartJs`, not `ChartJs.Blazor` or another wrapper. Prefer these examples and the matching source/tag over remembered APIs from other packages.
 
 ## Install and configure
 

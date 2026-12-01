@@ -255,7 +255,7 @@ Several chart functions are available in the ChartComponent, e.g.:
 
 Wrap charts in an `ErrorBoundary` inside the interactive component tree to handle genuine initialization and config-update failures. Config helpers return before browser work completes; asynchronous failures are delivered through Blazor's error handling. Expected `JSDisconnectedException` failures from component-managed operations remain quiet, including during Server circuit disconnects. Existing cancellation and teardown handling is preserved. Missed updates are not automatically replayed after reconnection.
 
-See the [error-handling sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor) for chart-level boundaries and recovery by correcting the configuration and recreating the chart. These diagnostics are an unreleased improvement after 0.9.1.
+See the [error-handling sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor) for chart-level boundaries and recovery by correcting the configuration and recreating the chart. These diagnostics are available starting with v0.9.2.
 
 ## Contributing
 
@@ -280,13 +280,16 @@ The bundle command writes the single shipped module to `wwwroot/chartJsInterop.j
 
 ## Changelog
 
-### Unreleased
+<details open="open"><summary>v0.9.2</summary>
 
-- Genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.
+- **Behavior change:** genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.
 - Preserved expected Server disconnect, cancellation, and teardown handling. Prerender cleanup no longer imports the JS module, and a failed module import is not reported a second time during cleanup.
-- Added consumer guidance, a documentation index, a diagnostic sample, and Interactive Server regression coverage.
+- Added a consumer guide and `llms.txt` documentation index, included in the NuGet package and published sample site. Updated `AGENTS.md` with verified setup, test, and diagnostic guidance.
+- Added a chart-level error-boundary and recovery sample, plus lifecycle and Interactive Server regression coverage for disconnects, reconnection, and disposal.
 
-<details open="open"><summary>v0.9.1</summary>
+</details>
+
+<details><summary>v0.9.1</summary>
 
 >- Added `UpdateAnimation` support for smooth dataset changes. `SetDatasetsSmooth(..., updateAnimation: "addFromLeft")` can now pass validated Chart.js update modes to `chart.update(...)`, including custom transitions and `"none"`. [sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/BubbleChartComp.razor)
 >- Validated smooth update animation modes in the TypeScript interop. Built-in modes such as `default`, `active`, `hide`, `show`, `reset`, `resize`, and `none` are accepted, while custom modes must exist in chart transitions.
