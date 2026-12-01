@@ -6,6 +6,12 @@ namespace pax.BlazorChartJs;
 /// ChartJs wrapper class <see href="https://www.chartjs.org/docs/latest/configuration/">ChartJs docs</see>
 /// NULL values are ignored (=> ChartJs default)
 /// </summary>
+/// <remarks>
+/// Keep one config instance per mounted chart. Update helpers synchronously change the model
+/// and notify the component; they do not await browser completion. Call them after
+/// <see cref="ChartJsInitEvent"/>. Browser failures are delivered through the component's
+/// Blazor error handling, not thrown synchronously to the helper's caller.
+/// </remarks>
 public partial class ChartJsConfig
 {
     public ChartJsConfig()
@@ -116,7 +122,7 @@ public partial class ChartJsConfig
     }
 
     /// <summary>
-    /// Sets the chart labels
+    /// Sets the labels and notifies the initialized chart. Does not await browser completion.
     /// </summary>
     /// <param name="labels"></param>
     public void SetLabels(IList<string> labels)
@@ -128,7 +134,8 @@ public partial class ChartJsConfig
     }
 
     /// <summary>
-    /// Updates chart options
+    /// Sends the current options to the initialized chart. Mutating Options alone does not
+    /// update the browser. Does not await browser completion.
     /// </summary>
     public void UpdateChartOptions()
     {
@@ -136,7 +143,8 @@ public partial class ChartJsConfig
     }
 
     /// <summary>
-    /// Reinitializes the chart and triggers a new ChartJsInitEvent
+    /// Reinitializes the chart and emits a new ChartJsInitEvent on success.
+    /// Prefer targeted update helpers when possible. Does not await browser completion.
     /// </summary>
     public void ReinitializeChart()
     {

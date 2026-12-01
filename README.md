@@ -37,6 +37,8 @@ The Chart.js sample gallery mirrors the official sample set as runnable Blazor c
 
 ## Installation
 
+**Using a coding agent?** Give it the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md): "Read this guide, check my installed package version, and use its examples when adding charts." It covers interactive rendering, exact update APIs, callbacks, and troubleshooting. [llms.txt](https://github.com/ipax77/pax.BlazorChartJs/blob/main/llms.txt) indexes the documentation. Both files are also included as passive documentation in the NuGet package; agents do not necessarily discover them automatically.
+
 ```powershell
 dotnet add package pax.BlazorChartJs
 ```
@@ -249,6 +251,12 @@ Several chart functions are available in the ChartComponent, e.g.:
 - `ChartComponent.GetChartImage(...)`
 - `ChartComponent.ToggleDataVisibility(...)`
 
+### Errors and Blazor Server
+
+Wrap charts in an `ErrorBoundary` inside the interactive component tree to handle genuine initialization and config-update failures. Config helpers return before browser work completes; asynchronous failures are delivered through Blazor's error handling. Expected `JSDisconnectedException` failures from component-managed operations remain quiet, including during Server circuit disconnects. Existing cancellation and teardown handling is preserved. Missed updates are not automatically replayed after reconnection.
+
+See the [error-handling sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor) for chart-level boundaries and recovery by correcting the configuration and recreating the chart. These diagnostics are an unreleased improvement after 0.9.1.
+
 ## Contributing
 
 We really like people helping us with the project. Nevertheless, take your time to read our contributing guidelines [here](https://github.com/ipax77/pax.BlazorChartJs/blob/main/CONTRIBUTING.md).
@@ -271,6 +279,12 @@ npm run bundle
 The bundle command writes the single shipped module to `wwwroot/chartJsInterop.js`.
 
 ## Changelog
+
+### Unreleased
+
+- Genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.
+- Preserved expected Server disconnect, cancellation, and teardown handling. Prerender cleanup no longer imports the JS module, and a failed module import is not reported a second time during cleanup.
+- Added consumer guidance, a documentation index, a diagnostic sample, and Interactive Server regression coverage.
 
 <details open="open"><summary>v0.9.1</summary>
 

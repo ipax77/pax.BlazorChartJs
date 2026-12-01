@@ -1,0 +1,26 @@
+@page "/"
+@page "/chart-errors"
+@using Microsoft.AspNetCore.Components
+@using pax.BlazorChartJs.samplelib
+@namespace pax.BlazorChartJs.servertest
+@implements IDisposable
+@inject DisconnectProbe Probe
+
+<h1>Server chart diagnostics</h1>
+<p data-testid="circuit-id">@Probe.Id</p>
+<ErrorHandlingChartComp @ref="sample" />
+<a href="/empty">Navigate away</a>
+
+@code {
+    private ErrorHandlingChartComp? sample;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            Probe.Update = () => InvokeAsync(() => sample?.UpdateLabels());
+        }
+    }
+
+    public void Dispose() => Probe.Update = null;
+}

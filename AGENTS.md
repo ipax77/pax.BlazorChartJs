@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## Start Here
+
+- **Using the NuGet package in an app:** read [the consumer guide](docs/llm-guide.md) for verified setup, recipes, and common mistakes. [llms.txt](llms.txt) indexes public documentation. Check the installed package version before applying APIs from main.
+- **Changing this repository:** follow the instructions below. Read the relevant sample and tests before editing; preserve public API compatibility.
+- Do not infer this library's APIs from other Blazor Chart.js wrappers. Verify exact signatures in the C# source. Keep documentation examples executable and tied to sample-library scenarios.
+
 ## Library Overview
 
 `pax.BlazorChartJs` is a .NET/Blazor Razor class library that wraps Chart.js 4.x through Blazor JavaScript isolation. The package targets `net10.0` and exposes typed C# chart configuration models plus a reusable `ChartComponent` for rendering charts in Blazor applications.
@@ -16,7 +22,8 @@ The core package lives in `src/pax.BlazorChartJs`. The most important runtime pi
 
 - `src/pax.BlazorChartJs`: core library, config types, converters, interop, component, and static web assets.
 - `src/pax.BlazorChartJs.samplelib`: reusable sample components that demonstrate chart types, callbacks, plugins, events, legends, and updates.
-- `src/pax.BlazorChartJs.wasmtest` and `src/pax.BlazorChartJs.pwatest`: Blazor test/demo apps used for manual and browser-based validation.
+- `src/pax.BlazorChartJs.wasmtest`: public WASM demo and browser-test app.
+- `tests/pax.BlazorChartJs.servertest`: minimal Interactive Server host for circuit, prerender, and error-boundary regression tests.
 - `tests/pax.BlazorChartJs.tests`: MSTest serialization and model behavior tests.
 - `tests/pax.BlazorChartJs.pwtests`: Playwright/NUnit browser behavior tests against the Blazor test app.
 - `.github/workflows`: CI definitions for serialization tests, Playwright tests, and GitHub Pages publishing.
@@ -31,6 +38,7 @@ The core package lives in `src/pax.BlazorChartJs`. The most important runtime pi
 - When adding Chart.js options or datasets, update the source-generated JSON context and converters as needed so serialization remains predictable and AOT-friendly.
 - Use the sample library as the source of practical examples. Add or update samples when a user-facing feature benefits from a visible chart scenario.
 - Treat public documentation as part of user-facing changes. Review the README, samples, and wiki when APIs, setup steps, sample routes, callbacks, plugins, events, legends, or helper methods change.
+- Genuine initialization/update failures must reach Blazor error handling. Config event handlers are `async void`: forward unexpected failures with `DispatchExceptionAsync` instead of allowing exceptions to escape that async boundary. Keep explicit handling for `JSDisconnectedException`, cancellation, and teardown races; do not blanket-suppress JS errors on a live chart.
 
 ## Documentation Guidance
 
@@ -39,6 +47,8 @@ The core package lives in `src/pax.BlazorChartJs`. The most important runtime pi
 - Update or review the wiki when a change adds a useful visible sample, changes an API that a guide demonstrates, moves linked source files or sample routes, or changes chart output shown by a screenshot.
 - Prefer sample-library examples for wiki snippets so documentation stays close to executable chart scenarios.
 - For wiki image updates, store assets in the wiki-local `images` folder and keep Markdown image links relative.
+- Keep `docs/llm-guide.md` and `llms.txt` as the canonical consumer guide and discovery index. They are packed as passive NuGet docs and copied into the sample site's publish output; do not maintain separate edited copies.
+- Distinguish released APIs from unreleased behavior. Verify code snippets, namespaces, parameter types, sample routes, and links when updating guidance.
 
 ## Performance Guidance
 
@@ -53,10 +63,14 @@ The library surface has no database interactions, so database performance is gen
 
 ## Verification
 
+Use the .NET 10 SDK or a newer SDK capable of targeting .NET 10, plus Node/npm for interop generation. Run commands from the repository root. The TypeScript modules live under `src/pax.BlazorChartJs/TypeScript`; `npm ci` and `npm run bundle` in the core project regenerate the shipped `wwwroot/chartJsInterop.js`. Do not hand-edit the bundle.
+
 For documentation-only changes, a manual review is usually enough. Check wiki navigation, relative image links, and source links when the wiki changes. For code changes, choose the smallest test set that covers the risk:
 
 - Build core library: `dotnet build src\pax.BlazorChartJs\pax.BlazorChartJs.csproj`
 - Run serialization tests: `dotnet test tests\pax.BlazorChartJs.tests\pax.BlazorChartJs.tests.csproj`
 - Run browser behavior tests: `dotnet test tests\pax.BlazorChartJs.pwtests\pax.BlazorChartJs.pwtests.csproj`
+
+Install Playwright browser assets first as described in [tests/README.md](tests/README.md). The default suite starts the WASM host and, when needed, the Server test host automatically. It excludes the `FullSamples` gallery category. Run that category with `-- NUnit.Where="cat == FullSamples"`. Runtime exception changes require both error-boundary and Server disconnect tests. Keep test hosts and their diagnostic endpoints confined to test infrastructure.
 
 When changing TypeScript interop, ensure `TypeScript/chartJsInterop.ts` and `wwwroot/chartJsInterop.js` stay aligned. When changing runtime chart behavior, add or update Playwright coverage.

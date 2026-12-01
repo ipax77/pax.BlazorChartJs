@@ -9,7 +9,8 @@ namespace pax.BlazorChartJs;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// AddChartJs
+    /// Registers scoped chart interop and optional script locations, callback module, and defaults.
+    /// Register in each host that renders charts, including the client for Interactive Auto.
     /// </summary>
     public static IServiceCollection AddChartJs(this IServiceCollection services,
                         Action<ChartJsSetupOptions> setupAction = default!)
@@ -33,7 +34,7 @@ public record ChartJsSetupOptions
     /// </summary>
     public string ChartJsLocation { get; set; } = "https://cdn.jsdelivr.net/npm/chart.js";
     /// <summary>
-    /// chartjs-plugin-datalabsle.js location (default cdn.jsdelivr.net)
+    /// chartjs-plugin-datalabels.js location (default cdn.jsdelivr.net)
     /// The plugin will only be loaded if it is set in the chart options.
     /// It can also be a local path to wwwroot folder e.g. "/_content/myrazorclasslib/js/chartjs-plugin-annotation.min.js".
     /// </summary>

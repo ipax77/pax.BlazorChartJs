@@ -1,0 +1,19 @@
+# pax.BlazorChartJs
+
+> A .NET 10 Blazor Razor class library wrapping Chart.js 4.x with typed C# configuration and JavaScript isolation.
+
+Use the consumer guide when integrating the NuGet package. Check the installed version: main can contain unreleased changes. AGENTS.md is for modifying the library repository. Config update helpers are synchronous notifications, not awaitable browser operations.
+
+## Start here
+
+- [Consumer guide](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/docs/llm-guide.md): Setup, interactive rendering, complete chart, updates, callbacks, diagnostics, and examples.
+- [README](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/README.md): Installation, features, and version changelog.
+- [Repository instructions](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/AGENTS.md): Build, test, and contribution conventions.
+
+## Examples and reference
+
+- [Minimal working component](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/ReadmeChartComp.razor): Chart initialization and targeted value updates.
+- [Error boundary example](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor): Initialization/update failures and recovery.
+- [C# config source](https://github.com/ipax77/pax.BlazorChartJs/tree/main/src/pax.BlazorChartJs/ChartJsConfig): Exact update signatures and semantics.
+- [Usage wiki](https://github.com/ipax77/pax.BlazorChartJs/wiki): Callbacks, plugins, updates, legends, time charts, and large data.
+- [Live examples](https://ipax77.github.io/pax.BlazorChartJs/): Interactive sample gallery.
