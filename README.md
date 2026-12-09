@@ -9,7 +9,7 @@
 
 Release | Chart.js | Tested Chart.js
 ---|---|---
-&gt;= 0.5.0 | **4.x** | 4.6.2
+&gt;= 0.5.0 | **4.x** | 4.6.3
 
 The library targets the latest Chart.js 4.x release. The tested version above records a test run, not a required or default version. The default `chart.js@4/dist/chart.umd.min.js` CDN URL follows the latest 4.x release and loads the UMD bundle.
 
