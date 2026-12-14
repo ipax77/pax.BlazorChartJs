@@ -1,11 +1,10 @@
-using Microsoft.Playwright.NUnit;
 using System.Text.RegularExpressions;
 
 namespace PlaywrightTests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]
-public class ChartEventsTests : PageTest
+public class ChartEventsTests : ChartPageTest
 {
     [Test]
     public async Task ResizeEventIncludesViewportDimensionsTest()
@@ -147,7 +146,7 @@ public class ChartEventsTests : PageTest
         await Page.EvaluateAsync(
             """
             async (chartId) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
                 const chart = Chart.getChart(chartId);
                 chart.data.datasets[0].id ??= 'smooth-event-primary';
@@ -253,7 +252,7 @@ public class ChartEventsTests : PageTest
         await Page.EvaluateAsync(
             """
             async (chartId) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
                 await chartInterop.updateChartOptions(
                     chartId,
@@ -315,7 +314,7 @@ public class ChartEventsTests : PageTest
         await Page.EvaluateAsync(
             """
             async (chartId) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
                 await chartInterop.updateChartOptions(
                     chartId,
@@ -621,7 +620,7 @@ public class ChartEventsTests : PageTest
         await Page.EvaluateAsync(
             """
             async ([chartId, optionName, callbackName, eventFlagName, responsive]) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
                 const options = {
                     responsive,

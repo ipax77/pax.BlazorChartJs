@@ -1,12 +1,11 @@
 ﻿using Microsoft.Playwright;
-using Microsoft.Playwright.NUnit;
 using System.Text.RegularExpressions;
 
 namespace PlaywrightTests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]
-public class UpdateDatasetTests : PageTest
+public class UpdateDatasetTests : ChartPageTest
 {
     [Test]
     public async Task UpdateChartTest()
@@ -370,7 +369,7 @@ public class UpdateDatasetTests : PageTest
 
         var errorMessage = await Page.EvaluateAsync<string>(
             @"async (chartId) => {
-                const interop = await import('/_content/pax.BlazorChartJs/chartJsInterop.js');
+                const interop = await window.importChartJsInterop();
                 const chart = Chart.getChart(chartId);
                 const { datasets, labels } = chart.data;
                 const options = chart.config.options;
@@ -588,7 +587,7 @@ public class UpdateDatasetTests : PageTest
 
         var errorMessage = await Page.EvaluateAsync<string>(
             @"async (chartId) => {
-                const interop = await import('/_content/pax.BlazorChartJs/chartJsInterop.js');
+                const interop = await window.importChartJsInterop();
                 const chart = Chart.getChart(chartId);
                 const [first, second] = chart.data.datasets;
                 const firstData = first.data;

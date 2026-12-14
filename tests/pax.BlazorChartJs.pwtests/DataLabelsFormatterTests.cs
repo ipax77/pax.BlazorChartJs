@@ -1,11 +1,10 @@
-using Microsoft.Playwright.NUnit;
 using System.Text.RegularExpressions;
 
 namespace PlaywrightTests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]
-public class DataLabelsFormatterTests : PageTest
+public class DataLabelsFormatterTests : ChartPageTest
 {
     [Test]
     public async Task DataLabelsFormatterResolvesRegisteredCallback()
@@ -56,7 +55,7 @@ public class DataLabelsFormatterTests : PageTest
 
         var errorMessage = await Page.EvaluateAsync<string>(
             @"async (chartId) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
 
                 try {
@@ -82,7 +81,7 @@ public class DataLabelsFormatterTests : PageTest
 
         var errorMessage = await Page.EvaluateAsync<string>(
             @"async (chartId) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=0.9.2');
+                const chartInterop = await window.importChartJsInterop();
                 const callbacksUrl = new URL('./_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js', document.baseURI).href;
 
                 try {

@@ -284,7 +284,17 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 
 ## Changelog
 
-<details open="open"><summary>v0.9.2</summary>
+<details open="open"><summary>v0.9.3</summary>
+
+- Fixed partial updates in `SetDatasetsBinaryData(...)`. If any dataset is missing or a payload fails to decode, all datasets on the live chart keep their original data.
+- Fixed `SetDatasetsSmooth(...)` and `ApplyDatasetChangesSmooth(...)` so an invalid animation leaves the live chart's datasets, labels, and options unchanged. Custom transitions are checked against the proposed options and dataset types, including type changes in mixed charts.
+- Tested with Chart.js 4.6.3. The default CDN URL continues to follow Chart.js 4.x.
+- Restored asset fingerprinting in the WebAssembly demo and disabled Debug build compression to prevent stale runtime files from causing integrity errors after SDK updates.
+- Moved npm tooling into `TypeScript/`, upgraded to TypeScript 7, and added Vitest to CI. New unit and Playwright tests cover rejected dataset updates.
+
+</details>
+
+<details><summary>v0.9.2</summary>
 
 - Changed the default `ChartJsLocation` from `https://cdn.jsdelivr.net/npm/chart.js` to `https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js`, following the latest Chart.js 4.x release with an explicit UMD bundle and avoiding automatic upgrades to a new major version.
 - **Behavior change:** genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.

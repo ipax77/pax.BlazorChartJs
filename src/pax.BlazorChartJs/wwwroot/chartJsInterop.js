@@ -143,7 +143,7 @@ function isChartJsFunctionMarker(value, path) {
 }
 
 // version.ts
-var chartJsInteropVersion = "0.9.2";
+var chartJsInteropVersion = "0.9.3";
 
 // chartEvents.ts
 async function triggerEvent(chartId, event, source, data) {
