@@ -15,7 +15,7 @@ public sealed partial class ChartJsBacklogSamples : ChartJsBacklogSamplesBase
 public abstract class ChartJsBacklogSamplesBase : ChartJsDocsBaseComponent, IAsyncDisposable
 {
     private const string CallbackModuleLocation = "/_content/pax.BlazorChartJs.samplelib/chartJsCallbacks.js";
-    private const string HtmlLegendPluginModuleLocation = "/_content/pax.BlazorChartJs.samplelib/htmlLegendPlugin.js";
+    private const string HtmlLegendPluginModuleLocation = "./_content/pax.BlazorChartJs.samplelib/htmlLegendPlugin.js";
     private const string HtmlLegendPluginRegisterFunction = "registerHtmlLegendPlugin";
     private const string Red = "rgb(255, 99, 132)";
     private const string RedTransparent = "rgba(255, 99, 132, 0.5)";
@@ -1610,7 +1610,8 @@ public abstract class ChartJsBacklogSamplesBase : ChartJsDocsBaseComponent, IAsy
             y.Easing = easing;
         }
 
-        c.callbacksModule ??= await c.JSRuntime.InvokeAsync<IJSObjectReference>("import", CallbackModuleLocation).ConfigureAwait(false);
+        // Blazor resolves ./ imports against the app's base URI, including the GitHub Pages project path.
+        c.callbacksModule ??= await c.JSRuntime.InvokeAsync<IJSObjectReference>("import", "." + CallbackModuleLocation).ConfigureAwait(false);
         await c.callbacksModule.InvokeVoidAsync("restartProgressiveLineEasing", c.Config.ChartJsConfigGuid.ToString(), easing).ConfigureAwait(false);
     }
 

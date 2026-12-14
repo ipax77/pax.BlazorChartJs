@@ -1,16 +1,12 @@
-﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@inherits LayoutComponentBase
 
-    <main>
-        @* <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div> *@
+<a class="skip-link" href="@SkipTarget">Skip to content</a>
+<NavMenu />
+<main id="main-content" tabindex="-1">
+    @Body
+</main>
 
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
-</div>
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    private string SkipTarget => Navigation.Uri.Split('#')[0] + "#main-content";
+}

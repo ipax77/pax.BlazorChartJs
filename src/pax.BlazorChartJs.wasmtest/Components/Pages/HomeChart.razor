@@ -1,0 +1,64 @@
+@using pax.BlazorChartJs
+
+<div class="preview">
+    <div class="preview-top">
+        <span>Live example</span>
+        <button type="button" disabled="@(!ready)" @onclick="Randomize">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-3.5M14 9c1-1.5 2-3 4-3h3m-3-3 3 3-3 3" />
+            </svg>
+            Randomize
+        </button>
+    </div>
+    <div class="plot" role="img" aria-label="Example bar chart comparing two sample datasets from January to July">
+        <ChartComponent ChartJsConfig="config" OnEventTriggered="OnChartEvent" />
+    </div>
+</div>
+
+@code {
+    private bool ready;
+    private readonly ChartJsConfig config = new()
+    {
+        Type = ChartType.bar,
+        Data = new()
+        {
+            Labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"],
+            Datasets = [
+                new BarDataset { Label = "Series A", BackgroundColor = "#0eaa99", BorderRadius = 4, Data = [42, 68, 51, 82, 64, 92, 75] },
+                new BarDataset { Label = "Series B", BackgroundColor = "#8195eb", BorderRadius = 4, Data = [25, 45, 70, 56, 38, 65, 50] },
+            ]
+        },
+        Options = new()
+        {
+            Responsive = true,
+            MaintainAspectRatio = false,
+            Plugins = new() { Legend = new() { Display = false } },
+            Scales = new()
+            {
+                X = new CartesianAxis { Grid = new() { Display = false }, Border = new() { Display = false } },
+                Y = new LinearAxis
+                {
+                    Min = 0, Max = 100,
+                    Grid = new() { Color = "#e8eef3", DrawTicks = false },
+                    Border = new() { Display = false },
+                    Ticks = new LinearAxisTick { StepSize = 25 }
+                }
+            }
+        }
+    };
+
+    private void OnChartEvent(ChartJsEvent args)
+    {
+        if (args is ChartJsInitEvent) ready = true;
+    }
+
+    private void Randomize()
+    {
+        var data = new Dictionary<string, IList<object>>();
+        foreach (var dataset in config.Data.Datasets)
+        {
+            data[dataset.Id] = config.Data.Labels.Select(_ => (object)Random.Shared.Next(15, 98)).ToList();
+        }
+        config.UpdateDatasetsDataSmooth(data);
+    }
+}

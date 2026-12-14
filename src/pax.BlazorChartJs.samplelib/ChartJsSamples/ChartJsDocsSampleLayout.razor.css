@@ -2,8 +2,6 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    border-top: 1px solid #d8dee8;
-    padding-top: 1.25rem;
 }
 
 .chartjs-sample__header {
@@ -11,7 +9,6 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 64rem;
 }
 
 .chartjs-sample__header h2 {
@@ -30,14 +27,10 @@
 }
 
 .chartjs-sample__chart {
-    width: 50vw;
-    max-width: min(100%, 800px);
+    width: min(100%, 960px);
+    position: relative;
     min-height: 12rem;
-}
-
-.chartjs-sample__chart ::deep canvas {
-    width: 50vw !important;
-    max-width: min(100%, 800px);
+    margin-block: .5rem;
 }
 
 .chartjs-sample__chart-content {
@@ -66,9 +59,10 @@
 
 .chartjs-sample__tabs {
     display: inline-flex;
+    max-width: 100%;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
-    overflow: hidden;
+    overflow-x: auto;
 }
 
 .chartjs-sample__tab {
@@ -85,7 +79,7 @@
 }
 
 .chartjs-sample__tab--active {
-    background: #0f172a;
+    background: var(--ink, #0f172a);
     color: #ffffff;
 }
 
@@ -122,11 +116,6 @@
     .chartjs-sample__code-toolbar {
         align-items: stretch;
         flex-direction: column;
-    }
-
-    .chartjs-sample__chart,
-    .chartjs-sample__chart ::deep canvas {
-        max-width: 100%;
     }
 
     .chartjs-sample__code-grid {

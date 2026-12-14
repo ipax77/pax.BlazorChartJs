@@ -10,6 +10,6 @@
     [Parameter]
     public string? SampleId { get; set; }
 
-    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? "line-boundaries" : SampleId;
+    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? SampleCatalog.DefaultId("area") : SampleId;
 }
 
