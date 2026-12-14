@@ -1,4 +1,4 @@
-name: MSTest JSON Serialization Tests
+name: Unit Tests (MSTest & Vitest)
 
 on:
   pull_request:
