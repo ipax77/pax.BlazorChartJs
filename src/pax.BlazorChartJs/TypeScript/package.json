@@ -2,13 +2,16 @@
   "name": "pax-blazor-chartjs-interop",
   "private": true,
   "scripts": {
-    "bundle": "esbuild ./TypeScript/index.ts --bundle --format=esm --target=es2020 --outfile=wwwroot/chartJsInterop.js",
+    "bundle": "esbuild ./index.ts --bundle --format=esm --target=es2020 --outfile=../wwwroot/chartJsInterop.js",
     "build": "npm run bundle",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "chart.js": "^4.5.1",
     "esbuild": "^0.28.1",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

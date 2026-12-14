@@ -40,24 +40,16 @@
       <Pack>True</Pack>
       <PackagePath>.</PackagePath>
     </None>
-    <None Update="package.json;package-lock.json;tsconfig.json">
-      <Pack>False</Pack>
-    </None>
-    <Content Update="package.json;package-lock.json;tsconfig.json">
-      <Pack>False</Pack>
-    </Content>
+    <None Update="TypeScript/**/*" Pack="false" />
+    <Content Update="TypeScript/**/*" Pack="false" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
   
   <ItemGroup>
     <SupportedPlatform Include="browser" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ChartJsInteropSources Include="TypeScript/**/*.ts" />
-  </ItemGroup>
-
   <PropertyGroup>
-    <ChartJsInteropOutput>wwwroot/chartJsInterop.js</ChartJsInteropOutput>
+    <ChartJsInteropDirectory>$(MSBuildProjectDirectory)/TypeScript</ChartJsInteropDirectory>
   </PropertyGroup>
 
   <ItemGroup>
@@ -68,21 +60,18 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.*" />
-    <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="6.0.3">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
   </ItemGroup>
 
   <Target Name="RestoreChartJsInteropNodePackages"
-          BeforeTargets="CompileTypeScript"
-          Inputs="$(MSBuildProjectDirectory)/package.json;$(MSBuildProjectDirectory)/package-lock.json"
-          Outputs="$(MSBuildProjectDirectory)/node_modules/.package-lock.json">
-    <Exec Command="npm ci"
-          WorkingDirectory="$(MSBuildProjectDirectory)"
-          Condition="Exists('$(MSBuildProjectDirectory)/package-lock.json')" />
-    <Exec Command="npm install"
-          WorkingDirectory="$(MSBuildProjectDirectory)"
-          Condition="!Exists('$(MSBuildProjectDirectory)/package-lock.json')" />
+          Inputs="$(ChartJsInteropDirectory)/package.json;$(ChartJsInteropDirectory)/package-lock.json"
+          Outputs="$(ChartJsInteropDirectory)/node_modules/.package-lock.json">
+    <Exec Command="npm ci" WorkingDirectory="$(ChartJsInteropDirectory)" />
+  </Target>
+
+  <Target Name="TypeCheckChartJsInterop"
+          BeforeTargets="CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true'"
+          DependsOnTargets="RestoreChartJsInteropNodePackages">
+    <Exec Command="npm run typecheck" WorkingDirectory="$(ChartJsInteropDirectory)" />
   </Target>
 </Project>

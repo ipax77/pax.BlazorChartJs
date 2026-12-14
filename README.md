@@ -265,20 +265,22 @@ We really like people helping us with the project. Nevertheless, take your time 
 
 ### TypeScript interop
 
-The TypeScript source for the packaged JavaScript isolation module lives in `src/pax.BlazorChartJs/TypeScript`.
-When those sources are newer than the tracked bundle, `dotnet build` restores the local Node packages and regenerates
-`wwwroot/chartJsInterop.js` before the library static web assets are resolved. Node and npm are required for that
-regeneration path.
+Building the library from source requires Node.js and npm. Use Node.js 22.12+ on the 22.x line, 24.x, or 26+.
+`dotnet build` restores npm dependencies when needed and runs the TypeScript compiler to check the interop source and tests.
+Run Vitest and regenerate the browser bundle separately.
 
-To regenerate the bundled browser asset directly:
+From the repository root, run these commands to set up and check the TypeScript project.
 
 ```powershell
-cd src\pax.BlazorChartJs
-npm install
-npm run bundle
+cd src\pax.BlazorChartJs\TypeScript
+npm ci
+npm run typecheck
+npm run test
 ```
 
-The bundle command writes the single shipped module to `wwwroot/chartJsInterop.js`.
+Use `npm run test:watch` to rerun tests as you edit files. Add new tests under `tests/` with the `.test.ts` suffix.
+After changing interop code, run `npm run bundle` (or `npm run build`) from the same directory and commit the
+generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 
 ## Changelog
 

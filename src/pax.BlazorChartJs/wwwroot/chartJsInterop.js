@@ -1,4 +1,4 @@
-// TypeScript/chartInteropState.ts
+// chartInteropState.ts
 var ChartJsInteropState = class {
   constructor() {
     this.dotnetRefs = /* @__PURE__ */ new Map();
@@ -10,7 +10,7 @@ var ChartJsInteropState = class {
 };
 var chartJsInterop = new ChartJsInteropState();
 
-// TypeScript/chartCallbacks.ts
+// chartCallbacks.ts
 var chartJsFunctionMarker = "__chartJsFunction";
 var chartJsFunctionNamePattern = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 var reservedChartJsFunctionNames = /* @__PURE__ */ new Set([
@@ -142,10 +142,10 @@ function isChartJsFunctionMarker(value, path) {
   return true;
 }
 
-// TypeScript/version.ts
+// version.ts
 var chartJsInteropVersion = "0.9.2";
 
-// TypeScript/chartEvents.ts
+// chartEvents.ts
 async function triggerEvent(chartId, event, source, data) {
   const dotnetRef = chartJsInterop.dotnetRefs.get(chartId);
   if (dotnetRef) {
@@ -261,7 +261,7 @@ function registerEvents(dotnetConfigOptions, chartId, chart) {
   }
 }
 
-// TypeScript/chartPlugins.ts
+// chartPlugins.ts
 async function loadPlugins(setupOptions, dotnetConfig) {
   const plugins = [];
   if (dotnetConfig["options"] != void 0 && dotnetConfig["options"].plugins != void 0) {
@@ -315,7 +315,7 @@ function arbitraryLinesPlugin() {
   };
 }
 
-// TypeScript/payload.ts
+// payload.ts
 function parsePayload(value) {
   if (value == void 0 || typeof value !== "string") {
     return value;
@@ -329,7 +329,7 @@ function isSetupOptions(value) {
   return value != void 0 && typeof value === "object" && !Array.isArray(value) && ("chartJsLocation" in value || "chartJsPluginLabelsLocation" in value || "chartJsPluginDatalabelsLocation" in value || "chartJsCallbacksModuleLocation" in value || "defaults" in value);
 }
 
-// TypeScript/chartLifecycle.ts
+// chartLifecycle.ts
 var chartJsLoadPromise = null;
 function getLiveChart(chartId) {
   const mappedChart = chartJsInterop.charts.get(chartId);
@@ -454,7 +454,7 @@ function disposeChart(chartId) {
   destroyExistingChart(chartId);
 }
 
-// TypeScript/chartCommands.ts
+// chartCommands.ts
 async function updateChartOptions(chartId, setupOptionsOrOptions, options, hasChartJsFunctions) {
   const hasSetupOptions = arguments.length >= 3 && (arguments.length >= 4 || typeof options !== "boolean");
   const setupOptions = hasSetupOptions ? setupOptionsOrOptions : void 0;
@@ -646,7 +646,7 @@ function setDatasetPointsActive(chartId, datasetIndex) {
   chart.update();
 }
 
-// TypeScript/binaryDatasets.ts
+// binaryDatasets.ts
 var binaryTypedArraysReadLittleEndian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 function validateBinaryLayout(bytes, payload, compactStride, valueSize, usesX) {
   if (!Number.isInteger(payload.count) || payload.count < 0) {
@@ -773,7 +773,7 @@ function decodeBinaryInt32Y(bytes, payload) {
   return data;
 }
 
-// TypeScript/chartDatasets.ts
+// chartDatasets.ts
 var builtInUpdateAnimations = /* @__PURE__ */ new Set(["default", "active", "hide", "show", "reset", "resize", "none"]);
 function resolveDatasetListArguments(setupOptionsOrDatasets, datasetsOrHasChartJsFunctions, hasChartJsFunctions) {
   if (Array.isArray(setupOptionsOrDatasets) || typeof setupOptionsOrDatasets === "string") {
@@ -1294,7 +1294,7 @@ async function addChartDataset(chartId, setupOptionsOrDataset, datasetOrHasChart
   addDatasetCore(chart, dataset, resolvedAfterDatasetId);
 }
 
-// TypeScript/index.ts
+// index.ts
 var chartJsInteropGlobal = Object.assign(chartJsInterop, { resolveChartJsFunctions });
 window.ChartJsInterop = chartJsInteropGlobal;
 window.chartJsInteropVersion = chartJsInteropVersion;
