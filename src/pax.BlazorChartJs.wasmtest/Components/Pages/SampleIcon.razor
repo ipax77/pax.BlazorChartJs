@@ -1,0 +1,26 @@
+<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="@Path" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+
+    private string Path => Name switch
+    {
+        "bar" => "M3 21V10h4v11z M10 21V3h4v18z M17 21V7h4v14z",
+        "line" => "M3 4v17h18 M5 15l5-6 4 3 7-8",
+        "area" => "M3 4v17h18 M4 17l6-9 5 5 6-8v16 M9 15v4m4-4v4m4-5v5",
+        "other" => "M10 3a9 9 0 1 0 11 11H10z M14 2v8h8a9 9 0 0 0-8-8z",
+        "scales" => "M3 3v18h18 M3 6h4m-4 5h4m-4 5h4m2 5v-3m5 3v-3m5 3v-3",
+        "scale-options" => "M3 6h4m4 0h10M3 12h10m4 0h4M3 18h5m4 0h9 M7 4h4v4H7z M13 10h4v4h-4z M8 16h4v4H8z",
+        "legend" => "M3 4h4v4H3z M3 15h4v4H3z M11 6h10M11 17h10",
+        "title" => "M4 8V4h16v4 M12 4v16 M8 20h8",
+        "subtitle" => "M3 5h18M3 12h13M3 18h9",
+        "tooltip" => "M3 4h18v13h-8l-5 4v-4H3z M8 10h8",
+        "scriptable" => "M7 6l-5 6 5 6m10-12 5 6-5 6m-3-15-4 18",
+        "animations" => "M8 3l14 9-14 9z M3 5v14",
+        "plugins" => "M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0z M12 18v4",
+        _ => "M12 2l10 5-10 5L2 7z M2 12l10 5 10-5M2 17l10 5 10-5"
+    };
+}

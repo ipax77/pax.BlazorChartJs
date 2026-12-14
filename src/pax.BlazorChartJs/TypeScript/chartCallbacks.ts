@@ -47,9 +47,7 @@ function createChartJsCallbackRegistry(moduleLocation: string, callbacks: any): 
     }
 
     const registry = Object.create(null) as Record<string, ChartJsCallback>;
-    const callbackNames = Object.keys(callbacks);
-    for (let i = 0; i < callbackNames.length; i++) {
-        const callbackName = callbackNames[i];
+    for (const callbackName of Object.keys(callbacks)) {
         validateChartJsFunctionName(callbackName);
 
         const callback = callbacks[callbackName];
@@ -161,9 +159,7 @@ export function reviveChartJsFunctions(
         return resolveChartJsFunction(value, callbacks, path);
     }
 
-    const keys = Object.keys(value);
-    for (let i = 0; i < keys.length; i++) {
-        const childKey = keys[i];
+    for (const childKey of Object.keys(value)) {
         value[childKey] = reviveChartJsFunctions(value[childKey], callbacks, `${path}.${childKey}`, childKey, key, parentKey);
     }
 

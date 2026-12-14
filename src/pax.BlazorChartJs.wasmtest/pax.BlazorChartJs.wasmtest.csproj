@@ -5,10 +5,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
-  </PropertyGroup>
-
-  <PropertyGroup>
-	<WasmFingerprintAssets>false</WasmFingerprintAssets>
+    <!-- Avoid serving stale precompressed runtime files after SDK updates during local development. -->
+    <DisableBuildCompression Condition="'$(Configuration)' == 'Debug'">true</DisableBuildCompression>
   </PropertyGroup>
 
   <ItemGroup>

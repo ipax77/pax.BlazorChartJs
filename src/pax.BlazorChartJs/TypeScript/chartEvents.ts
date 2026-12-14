@@ -63,20 +63,18 @@ function getChartPointEventArgs(e: ChartEvent, chart: ChartInstance) {
     // Substitute the appropriate scale IDs.
     // Not all chart types have x/y scales, e.g. pie/doughnut charts.
     try {
-        dataX = chart.scales.x.getValueForPixel(canvasPosition.x) ?? 0;
+        dataX = chart.scales.x?.getValueForPixel(canvasPosition.x) ?? 0;
     } catch { }
 
     try {
-        dataY = chart.scales.y.getValueForPixel(canvasPosition.y) ?? 0;
+        dataY = chart.scales.y?.getValueForPixel(canvasPosition.y) ?? 0;
     } catch { }
 
-    if (points.length) {
-        const firstPoint = points[0];
-        const currentDatasetIndex = firstPoint.datasetIndex;
-        const currentDataset = chart.data.datasets[currentDatasetIndex];
-
+    const firstPoint = points[0];
+    const currentDataset = firstPoint && chart.data.datasets[firstPoint.datasetIndex];
+    if (firstPoint && currentDataset) {
         label = chart.data.labels?.[firstPoint.index] ?? "";
-        datasetIndex = currentDatasetIndex;
+        datasetIndex = firstPoint.datasetIndex;
         value = (currentDataset.data as ArrayLike<unknown> | undefined)?.[firstPoint.index] ?? 0;
         datasetLabel = currentDataset.label ?? null;
     }

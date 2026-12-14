@@ -1,11 +1,10 @@
-using Microsoft.Playwright.NUnit;
 using System.Text.RegularExpressions;
 
 namespace PlaywrightTests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]
-public class DisposeTests : PageTest
+public class DisposeTests : ChartPageTest
 {
     [Test]
     public async Task DisposeTest()
@@ -80,7 +79,7 @@ public class DisposeTests : PageTest
 
         await Page.EvaluateAsync(
             @"async ({ chartId, version }) => {
-                const chartInterop = await import('./_content/pax.BlazorChartJs/chartJsInterop.js?v=' + encodeURIComponent(version));
+                const chartInterop = await window.importChartJsInterop(version);
                 const dataset = { id: 'disposed-test', label: 'Disposed Test', data: [1, 2, 3] };
                 await chartInterop.addDatasets(chartId, [dataset]);
                 await chartInterop.updateDatasets(chartId, [dataset]);

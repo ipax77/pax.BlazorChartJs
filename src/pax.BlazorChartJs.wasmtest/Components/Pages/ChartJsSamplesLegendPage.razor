@@ -27,7 +27,5 @@
     [Parameter]
     public string? SampleId { get; set; }
 
-    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId)
-        ? ChartJsBacklogSamples.ResolveDefaultSample("legend")
-        : SampleId;
+    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? SampleCatalog.DefaultId("legend") : SampleId;
 }

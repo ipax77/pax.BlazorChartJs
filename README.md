@@ -265,24 +265,37 @@ We really like people helping us with the project. Nevertheless, take your time 
 
 ### TypeScript interop
 
-The TypeScript source for the packaged JavaScript isolation module lives in `src/pax.BlazorChartJs/TypeScript`.
-When those sources are newer than the tracked bundle, `dotnet build` restores the local Node packages and regenerates
-`wwwroot/chartJsInterop.js` before the library static web assets are resolved. Node and npm are required for that
-regeneration path.
+Building the library from source requires Node.js and npm. Use Node.js 22.12+ on the 22.x line, 24.x, or 26+.
+`dotnet build` restores npm dependencies when needed and runs the TypeScript compiler to check the interop source and tests.
+Run Vitest and regenerate the browser bundle separately.
 
-To regenerate the bundled browser asset directly:
+From the repository root, run these commands to set up and check the TypeScript project.
 
 ```powershell
-cd src\pax.BlazorChartJs
-npm install
-npm run bundle
+cd src\pax.BlazorChartJs\TypeScript
+npm ci
+npm run typecheck
+npm run test
 ```
 
-The bundle command writes the single shipped module to `wwwroot/chartJsInterop.js`.
+Use `npm run test:watch` to rerun tests as you edit files. Add new tests under `tests/` with the `.test.ts` suffix.
+After changing interop code, run `npm run bundle` (or `npm run build`) from the same directory and commit the
+generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 
 ## Changelog
 
-<details open="open"><summary>v0.9.2</summary>
+<details open="open"><summary>v0.9.3</summary>
+
+- Fixed partial updates in `SetDatasetsBinaryData(...)`. If any dataset is missing or a payload fails to decode, all datasets on the live chart keep their original data.
+- Fixed `SetDatasetsSmooth(...)` and `ApplyDatasetChangesSmooth(...)` so an invalid animation leaves the live chart's datasets, labels, and options unchanged. Custom transitions are checked against the proposed options and dataset types, including type changes in mixed charts.
+- Tested with Chart.js 4.6.3. The default CDN URL continues to follow Chart.js 4.x.
+- Restored asset fingerprinting in the WebAssembly demo and disabled Debug build compression to prevent stale runtime files from causing integrity errors after SDK updates.
+- Moved npm tooling into `TypeScript/`, upgraded to TypeScript 7, and added Vitest to CI. New unit and Playwright tests cover rejected dataset updates.
+- Redesign github-pages
+
+</details>
+
+<details><summary>v0.9.2</summary>
 
 - Changed the default `ChartJsLocation` from `https://cdn.jsdelivr.net/npm/chart.js` to `https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js`, following the latest Chart.js 4.x release with an explicit UMD bundle and avoiding automatic upgrades to a new major version.
 - **Behavior change:** genuine JavaScript initialization errors now reach Blazor error boundaries instead of being silently ignored. Config-driven update failures are dispatched through the renderer. Without an error boundary, normal unhandled-error behavior applies, including circuit termination on Server.

@@ -16,7 +16,7 @@ The core package lives in `src/pax.BlazorChartJs`. The most important runtime pi
 - `ChartJsConfig`: the central configuration and update/event model. Its helper methods raise targeted update events such as labels, data, datasets, options, and reinitialization.
 - `ChartJsInterop`: the C# interop service that serializes configs and invokes the isolated JS module.
 - `wwwroot/chartJsInterop.js`: the packaged JavaScript interop module used by consumers.
-- `TypeScript/chartJsInterop.ts`: the TypeScript source for the generated JS module.
+- `TypeScript/index.ts`: the entry point for the generated JS module.
 
 ## Repository Map
 
@@ -63,7 +63,9 @@ The library surface has no database interactions, so database performance is gen
 
 ## Verification
 
-Use the .NET 10 SDK or a newer SDK capable of targeting .NET 10, plus Node/npm for interop generation. Run commands from the repository root. The TypeScript modules live under `src/pax.BlazorChartJs/TypeScript`; `npm ci` and `npm run bundle` in the core project regenerate the shipped `wwwroot/chartJsInterop.js`. Do not hand-edit the bundle.
+Use the .NET 10 SDK or a newer SDK capable of targeting .NET 10, plus Node.js (22.12+ on the 22.x line, 24.x, or 26+) and npm. Run .NET commands from the repository root. Normal builds restore npm dependencies as needed and type-check the interop source and tests.
+
+Run npm commands in `src/pax.BlazorChartJs/TypeScript`. Use `npm ci` for a clean install, `npm run typecheck` for compiler checks, and `npm run test` for a single Vitest run. Add tests in `tests/*.test.ts` and use `npm run test:watch` during development. Run `npm run bundle` explicitly after interop changes to regenerate `../wwwroot/chartJsInterop.js`. Do not hand-edit the bundle.
 
 For documentation-only changes, a manual review is usually enough. Check wiki navigation, relative image links, and source links when the wiki changes. For code changes, choose the smallest test set that covers the risk:
 
@@ -73,4 +75,4 @@ For documentation-only changes, a manual review is usually enough. Check wiki na
 
 Install Playwright browser assets first as described in [tests/README.md](tests/README.md). The default suite starts the WASM host and, when needed, the Server test host automatically. It excludes the `FullSamples` gallery category. Run that category with `-- NUnit.Where="cat == FullSamples"`. Runtime exception changes require both error-boundary and Server disconnect tests. Keep test hosts and their diagnostic endpoints confined to test infrastructure.
 
-When changing TypeScript interop, ensure `TypeScript/chartJsInterop.ts` and `wwwroot/chartJsInterop.js` stay aligned. When changing runtime chart behavior, add or update Playwright coverage.
+When changing TypeScript interop, keep the modules under `TypeScript/` and `wwwroot/chartJsInterop.js` aligned. When changing runtime chart behavior, add or update Playwright coverage.

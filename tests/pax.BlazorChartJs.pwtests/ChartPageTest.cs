@@ -5,6 +5,23 @@ namespace PlaywrightTests;
 
 public abstract class ChartPageTest : PageTest
 {
+    [SetUp]
+    public async Task InstallChartInteropLoader()
+    {
+        // Match the running app's module URL so tests share its chart and callback registries.
+        await Page.AddInitScriptAsync(
+            """
+            window.importChartJsInterop = (version = window.chartJsInteropVersion) => {
+                if (!version) {
+                    throw new Error('The initialized app must expose its interop version.');
+                }
+                const url = new URL('./_content/pax.BlazorChartJs/chartJsInterop.js', document.baseURI);
+                url.searchParams.set('v', version);
+                return import(url.href);
+            };
+            """);
+    }
+
     protected async Task<string> WaitForChartAsync(ILocator canvas)
     {
         var canvasId = await canvas.GetAttributeAsync("id");

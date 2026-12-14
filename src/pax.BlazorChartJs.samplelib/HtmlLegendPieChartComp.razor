@@ -14,7 +14,7 @@
         <PieLegendComponent @ref="pieLegendComponent" ChartComponent="chartComponent" ChartJsConfig="chartJsConfig" />
     </div>
     <div class="col-auto">
-        <div class="border rounded border-secondary" style="min-width: 500px; width: 40vw; height: 40vw; min-height: 500px;">
+        <div class="border rounded border-secondary" style="width: clamp(500px, 40vw, 720px); max-width: 100%; aspect-ratio: 1; position: relative;">
             <ChartComponent @ref="chartComponent" ChartJsConfig="chartJsConfig" OnEventTriggered="ChartEventTriggered" />
         </div>
     </div>

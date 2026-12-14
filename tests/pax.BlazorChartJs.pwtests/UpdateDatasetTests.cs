@@ -1,12 +1,11 @@
 ﻿using Microsoft.Playwright;
-using Microsoft.Playwright.NUnit;
 using System.Text.RegularExpressions;
 
 namespace PlaywrightTests;
 
 [Parallelizable(ParallelScope.Self)]
 [TestFixture]
-public class UpdateDatasetTests : PageTest
+public class UpdateDatasetTests : ChartPageTest
 {
     [Test]
     public async Task UpdateChartTest()
@@ -364,26 +363,36 @@ public class UpdateDatasetTests : PageTest
     }
 
     [Test]
-    public async Task SetDatasetsSmoothRejectsUnknownCustomUpdateAnimation()
+    public async Task SetDatasetsSmoothRejectsUnknownCustomUpdateAnimationWithoutChangingChart()
     {
         var canvasId = await OpenUpdateChartAndTrackUpdates("__invalidAnimationUpdateCount");
 
         var errorMessage = await Page.EvaluateAsync<string>(
             @"async (chartId) => {
-                const interop = await import('/_content/pax.BlazorChartJs/chartJsInterop.js');
+                const interop = await window.importChartJsInterop();
+                const chart = Chart.getChart(chartId);
+                const { datasets, labels } = chart.data;
+                const options = chart.config.options;
+                const primary = datasets[0];
+                const values = primary.data;
                 try {
                     await interop.applyDatasetChangesSmooth(
                         chartId,
                         null,
-                        ['upsert-primary', 'upsert-remove'],
-                        [],
-                        [],
-                        [],
-                        null,
-                        null,
+                        ['upsert-added', 'upsert-primary'],
+                        [{ id: 'upsert-added', data: [4] }],
+                        [{ id: 'upsert-primary', data: [9] }],
+                        ['upsert-remove'],
+                        ['Apr'],
+                        { responsive: false },
                         'missingTransition',
                         false);
                 } catch (error) {
+                    if (chart.data.datasets !== datasets || chart.data.labels !== labels
+                        || chart.config.options !== options || datasets[0] !== primary
+                        || primary.data !== values || primary.borderWidth !== 1) {
+                        throw new Error('Rejected smooth update changed live chart state.');
+                    }
                     return String(error?.message ?? error);
                 }
 
@@ -569,6 +578,37 @@ public class UpdateDatasetTests : PageTest
             canvasId);
 
         Assert.That(snapshot, Is.EqualTo("-30,31,-32|3,2,1|1"));
+    }
+
+    [Test]
+    public async Task InvalidSecondBinaryPayloadLeavesBothLiveDatasetsUnchanged()
+    {
+        var canvasId = await OpenUpdateChartAndTrackUpdates("__binaryFailureUpdateCount");
+
+        var errorMessage = await Page.EvaluateAsync<string>(
+            @"async (chartId) => {
+                const interop = await window.importChartJsInterop();
+                const chart = Chart.getChart(chartId);
+                const [first, second] = chart.data.datasets;
+                const firstData = first.data;
+                const secondData = second.data;
+                try {
+                    interop.setDatasetsBinaryData(chartId, [
+                        { datasetId: first.id, format: 'Int32Y', count: 1 },
+                        { datasetId: second.id, format: 'Int32Y', count: 1 }
+                    ], 'none', new Uint8Array([9, 0, 0, 0]), new Uint8Array(3));
+                } catch (error) {
+                    if (first.data !== firstData || second.data !== secondData || chart.__binaryFailureUpdateCount !== 0) {
+                        throw new Error('Rejected binary batch changed live chart state.');
+                    }
+                    return String(error?.message ?? error);
+                }
+
+                return '';
+            }",
+            canvasId);
+
+        Assert.That(errorMessage, Does.Contain("'upsert-remove' is too small"));
     }
 
     [Test]

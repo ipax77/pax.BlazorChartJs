@@ -10,5 +10,5 @@
     [Parameter]
     public string? SampleId { get; set; }
 
-    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? "chart-area-border" : SampleId;
+    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? SampleCatalog.DefaultId("plugins") : SampleId;
 }
