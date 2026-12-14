@@ -291,6 +291,7 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 - Tested with Chart.js 4.6.3. The default CDN URL continues to follow Chart.js 4.x.
 - Restored asset fingerprinting in the WebAssembly demo and disabled Debug build compression to prevent stale runtime files from causing integrity errors after SDK updates.
 - Moved npm tooling into `TypeScript/`, upgraded to TypeScript 7, and added Vitest to CI. New unit and Playwright tests cover rejected dataset updates.
+- Redesign github-pages
 
 </details>
 
