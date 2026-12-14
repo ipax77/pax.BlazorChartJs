@@ -1,8 +1,23 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { getChartImage } from "../chartCommands";
+import { getChartImage, setDatasetPointsActive } from "../chartCommands";
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+test("activating a dataset without data clears the old selection without activating missing points", () => {
+    const chart = {
+        data: { datasets: [{ data: [1] }, { id: "pending" }] },
+        getActiveElements: () => [{ datasetIndex: 0, index: 0 }],
+        setActiveElements: vi.fn(),
+        update: vi.fn()
+    };
+    vi.stubGlobal("Chart", { getChart: () => chart });
+
+    setDatasetPointsActive("chart", 1);
+
+    expect(chart.setActiveElements).toHaveBeenCalledExactlyOnceWith([]);
+    expect(chart.update).toHaveBeenCalledOnce();
 });
 
 test("a failed custom-size export restores the canvas and animation before resizing back", () => {

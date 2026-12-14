@@ -1,12 +1,17 @@
 {
   "compilerOptions": {
-    "module": "ES2020",
     "target": "ES2020",
-    "removeComments": true,
-    "preserveConstEnums": true,
-    "rootDir": ".",
-    "sourceMap": false,
-    "noEmit": true
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
   },
   "include": ["*.ts", "tests/**/*.ts"]
 }

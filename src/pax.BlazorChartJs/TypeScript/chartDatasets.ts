@@ -118,8 +118,7 @@ export function addData(chartId: string, label: string | null | undefined, pos: 
 
     addLabel(chart, label, pos);
 
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-        const dataset = chart.data.datasets[i];
+    for (const dataset of chart.data.datasets) {
         const datasetId = dataset.id;
         if (datasetId == undefined) {
             continue;
@@ -159,6 +158,9 @@ export function addChartDataToDatasets(
     const datasetCount = Math.min(data.length, chart.data.datasets.length);
     for (let i = 0; i < datasetCount; i++) {
         const dataset = chart.data.datasets[i];
+        if (dataset == undefined) {
+            continue;
+        }
         addDatasetData(dataset, data[i], pos);
 
         const backgroundColor = backgroundColors?.[i];
@@ -185,8 +187,7 @@ function removeDataCore(chart: ChartInstance) {
         labels.pop();
     }
 
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-        const dataset = chart.data.datasets[i];
+    for (const dataset of chart.data.datasets) {
         const datasetData = dataset.data as MutableInteropDatasetData;
         if (!(datasetData.length == 0)) {
             datasetData.pop();
@@ -223,8 +224,7 @@ function setDataCore(chart: ChartInstance, labels: string[] | null | undefined, 
         chart.data.labels = labels;
     }
 
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-        const dataset = chart.data.datasets[i];
+    for (const dataset of chart.data.datasets) {
         const datasetId = dataset.id;
         if (datasetId == undefined) {
             continue;
@@ -263,8 +263,7 @@ export function setDatasetsData(chartId: string, data: DatasetDataPayload[]) {
     }
 
     const datasetsById = createDatasetMap(chart.data.datasets);
-    for (let i = 0; i < data.length; i++) {
-        const payload = data[i];
+    for (const payload of data) {
         const dataset = datasetsById.get(payload.datasetId);
         if (dataset != undefined) {
             dataset.data = payload.data;
@@ -276,8 +275,7 @@ export function setDatasetsData(chartId: string, data: DatasetDataPayload[]) {
 
 function createDatasetMap(datasets: InteropChartDataset[]): Map<string, InteropChartDataset> {
     const datasetsById = new Map<string, InteropChartDataset>();
-    for (let i = 0; i < datasets.length; i++) {
-        const dataset = datasets[i];
+    for (const dataset of datasets) {
         if (dataset.id != undefined) {
             datasetsById.set(dataset.id, dataset);
         }
@@ -357,7 +355,7 @@ export function setDatasetBinaryData(
     format: BinaryDataFormat,
     xOffset = 0,
     yOffset = 0,
-    byteStride?: number | null,
+    byteStride: number | null = null,
     updateMode: UpdateMode = "none") {
     setDatasetsBinaryData(
         chartId,
@@ -403,7 +401,11 @@ function setDatasetsBinaryDataCore(chart: ChartInstance, payloads: BinaryDataset
             throw new Error(`Dataset '${payload.datasetId}' was not found.`);
         }
 
-        return { dataset, data: decodeBinaryDatasetData(binaryPayloads[i], payload) };
+        const bytes = binaryPayloads[i];
+        if (bytes == undefined) {
+            throw new Error(`Missing binary payload for dataset '${payload.datasetId}'.`);
+        }
+        return { dataset, data: decodeBinaryDatasetData(bytes, payload) };
     });
 
     for (const { dataset, data } of pending) {
@@ -418,8 +420,8 @@ function addDatasetsCore(chart: ChartInstance, datasets: ChartJsDatasetPayload[]
         return;
     }
 
-    for (let i = 0; i < datasets.length; i++) {
-        chart.data.datasets.push(datasets[i]);
+    for (const dataset of datasets) {
+        chart.data.datasets.push(dataset);
     }
     chart.update();
 }
@@ -470,8 +472,8 @@ function removeDatasetsCore(chart: ChartInstance, datasetIds: string[]) {
 
     const datasetIdSet = new Set(datasetIds);
     for (let index = chart.data.datasets.length - 1; index >= 0; index--) {
-        const dataset = chart.data.datasets[index];
-        if (dataset.id != undefined && datasetIdSet.has(dataset.id)) {
+        const datasetId = chart.data.datasets[index]?.id;
+        if (datasetId != undefined && datasetIdSet.has(datasetId)) {
             chart.data.datasets.splice(index, 1);
         }
     }
@@ -497,8 +499,7 @@ function updateDatasetsSmoothCore(chart: ChartInstance, datasets: ChartJsDataset
     }
 
     const existingDatasetsById = createDatasetMap(chart.data.datasets);
-    for (let i = 0; i < datasets.length; i++) {
-        const newDataset = datasets[i];
+    for (const newDataset of datasets) {
         const existingDataset = existingDatasetsById.get(newDataset.id);
         if (existingDataset != undefined) {
             assignDatasetSmooth(existingDataset, newDataset);
@@ -534,14 +535,13 @@ function updateDatasetsCore(chart: ChartInstance, datasets: ChartJsDatasetPayloa
 
     const datasetIndexesById = new Map<string, number>();
     for (let i = 0; i < chart.data.datasets.length; i++) {
-        const datasetId = chart.data.datasets[i].id;
+        const datasetId = chart.data.datasets[i]?.id;
         if (datasetId != undefined) {
             datasetIndexesById.set(datasetId, i);
         }
     }
 
-    for (let i = 0; i < datasets.length; i++) {
-        const dataset = datasets[i];
+    for (const dataset of datasets) {
         const datasetIndex = datasetIndexesById.get(dataset.id);
         if (datasetIndex != undefined) {
             chart.data.datasets[datasetIndex] = dataset;
@@ -616,8 +616,7 @@ function applyDatasetChangesSmoothCore(
     const removeDatasetIdSet = new Set(datasetIdsToRemove ?? []);
     const candidateDatasetsById = createDatasetMap(chart.data.datasets);
 
-    for (let i = 0; i < datasetsToAdd.length; i++) {
-        const dataset = datasetsToAdd[i];
+    for (const dataset of datasetsToAdd) {
         const datasetId = dataset.id;
         if (!removeDatasetIdSet.has(datasetId)) {
             candidateDatasetsById.set(datasetId, dataset);
@@ -625,8 +624,7 @@ function applyDatasetChangesSmoothCore(
     }
 
     const finalDatasets = [];
-    for (let i = 0; i < desiredDatasetIds.length; i++) {
-        const datasetId = desiredDatasetIds[i];
+    for (const datasetId of desiredDatasetIds) {
         const dataset = candidateDatasetsById.get(datasetId);
         if (!removeDatasetIdSet.has(datasetId) && dataset != undefined) {
             finalDatasets.push(dataset);
@@ -643,8 +641,7 @@ function applyDatasetChangesSmoothCore(
         chart.options = options;
     }
 
-    for (let i = 0; i < datasetsToUpdateSmooth.length; i++) {
-        const newDataset = datasetsToUpdateSmooth[i];
+    for (const newDataset of datasetsToUpdateSmooth) {
         const datasetId = newDataset.id;
         const existingDataset = candidateDatasetsById.get(datasetId);
         if (!removeDatasetIdSet.has(datasetId) && existingDataset != undefined) {

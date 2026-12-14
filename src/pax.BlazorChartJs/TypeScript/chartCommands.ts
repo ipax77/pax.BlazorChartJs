@@ -143,17 +143,12 @@ function resolveDatasetIndex(chart: ChartInstance, datasetIdOrIndex: string | nu
         return datasetIdOrIndex;
     }
 
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-        if (chart.data.datasets[i].id === datasetIdOrIndex) {
-            return i;
-        }
-    }
-
-    return -1;
+    return chart.data.datasets.findIndex(dataset => dataset?.id === datasetIdOrIndex);
 }
 
 function hasDatasetElement(chart: ChartInstance, datasetIndex: number, dataIndex?: number): boolean {
-    if (datasetIndex < 0 || datasetIndex >= chart.data.datasets.length) {
+    const dataset = chart.data.datasets[datasetIndex];
+    if (dataset == undefined) {
         return false;
     }
 
@@ -161,7 +156,6 @@ function hasDatasetElement(chart: ChartInstance, datasetIndex: number, dataIndex
         return true;
     }
 
-    const dataset = chart.data.datasets[datasetIndex];
     const datasetData = dataset.data as ArrayLike<unknown> | undefined;
     return dataIndex >= 0 && dataIndex < (datasetData?.length ?? 0);
 }
@@ -212,11 +206,10 @@ export function setDatasetPointsActive(chartId: string, datasetIndex: number) {
         chart.update();
     }
 
-    if (datasetIndex == -1 || chart.data.datasets.length <= datasetIndex) {
+    const dataset = chart.data.datasets[datasetIndex];
+    if (dataset?.data == undefined) {
         return;
     }
-
-    const dataset = chart.data.datasets[datasetIndex];
 
     const elements = [];
     const datasetData = dataset.data as ArrayLike<unknown>;

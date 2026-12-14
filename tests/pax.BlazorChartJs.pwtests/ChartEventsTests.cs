@@ -84,6 +84,30 @@ public class ChartEventsTests : ChartPageTest
     }
 
     [Test]
+    public async Task ClickWithStaleDatasetIndexReportsNoMatchingPoint()
+    {
+        var canvasId = await OpenEventsChartAsync();
+        await Page.EvaluateAsync(
+            """
+            chartId => {
+                const chart = Chart.getChart(chartId);
+                const getElements = chart.getElementsAtEventForMode;
+                try {
+                    // Simulate a hit from before a dataset was removed.
+                    chart.getElementsAtEventForMode = () => [{ datasetIndex: chart.data.datasets.length, index: 0 }];
+                    chart.options.onClick({ type: 'click', native: new MouseEvent('click') }, [], chart);
+                } finally {
+                    chart.getElementsAtEventForMode = getElements;
+                }
+            }
+            """,
+            canvasId);
+
+        var clickText = await WaitForLatestEventTextAsync(new Regex("ChartJsLabelClickEvent"));
+        Assert.That(clickText, Does.Match(@"Label =\s*, Value = 0,.*DatasetLabel =\s*, DatasetIndex =\s*}"));
+    }
+
+    [Test]
     public async Task GlobalNativeClickCallbackIsPreservedWhenClickEventBridgeIsEnabled()
     {
         var canvasId = await OpenEventsChartAsync();

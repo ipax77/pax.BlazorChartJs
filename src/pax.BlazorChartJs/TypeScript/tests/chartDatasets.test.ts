@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
     addChartDataset,
     applyDatasetChangesSmooth,
+    setDatasetBinaryData,
     setDatasetsBinaryData,
     updateDatasetsSmooth
 } from "../chartDatasets";
@@ -33,7 +34,7 @@ test("smooth updates retain the dataset reference and private state while removi
 
     expect(chart.data.datasets[0]).toBe(dataset);
     expect(dataset).toStrictEqual(replacement);
-    expect(chart.data.datasets[0].$context).toBe(context);
+    expect(chart.data.datasets[0]?.$context).toBe(context);
 });
 
 test("the legacy four-argument addChartDataset signature preserves the insertion anchor", async () => {
@@ -118,6 +119,16 @@ test("a transition inherited from the prototype is not a configured update mode"
     expect(chart.update).not.toHaveBeenCalled();
 });
 
+test("a single binary update uses compact records when the stride is omitted", () => {
+    const chart = stubChart([{ id: "sales", data: [] }]);
+    const bytes = new Uint8Array([7, 0, 0, 0, 9, 0, 0, 0]);
+
+    setDatasetBinaryData("chart", "sales", bytes, 2, "Int32Y");
+
+    expect(chart.data.datasets[0]?.data).toStrictEqual([7, 9]);
+    expect(chart.update).toHaveBeenCalledExactlyOnceWith("none");
+});
+
 test("mismatched binary metadata and byte arrays are rejected before changing the first dataset", () => {
     const chart = stubChart([{ id: "sales", data: [42] }, { id: "cost", data: [15] }]);
 
@@ -126,7 +137,7 @@ test("mismatched binary metadata and byte arrays are rejected before changing th
         { datasetId: "cost", format: "Int32Y", count: 1 }
     ], "none", new Uint8Array(4))).toThrow(/metadata count does not match binary payload count/);
 
-    expect(chart.data.datasets[0].data).toStrictEqual([42]);
+    expect(chart.data.datasets[0]?.data).toStrictEqual([42]);
     expect(chart.update).not.toHaveBeenCalled();
 });
 
@@ -145,7 +156,7 @@ test.each([
     ], "none", new Uint8Array([7, 0, 0, 0]), bytes)).toThrow(error);
 
     expect(chart.data).toStrictEqual(before);
-    expect(chart.data.datasets[0].data).toBe(sales);
-    expect(chart.data.datasets[1].data).toBe(cost);
+    expect(chart.data.datasets[0]?.data).toBe(sales);
+    expect(chart.data.datasets[1]?.data).toBe(cost);
     expect(chart.update).not.toHaveBeenCalled();
 });
