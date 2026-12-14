@@ -15,6 +15,20 @@
 }
 
 .preview-top { justify-content: space-between; margin-bottom: 1.1rem; }
+.preview-label {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .1rem .65rem;
+}
+
+.preview-label small {
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 span { font-size: .94rem; }
 span::before {
     content: "";

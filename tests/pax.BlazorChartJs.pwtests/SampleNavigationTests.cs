@@ -20,6 +20,8 @@ public class SampleNavigationTests : ChartPageTest
     {
         await OpenAsync("");
         var id = await WaitForChartAsync(Page.Locator("main canvas"));
+        var version = await Page.EvaluateAsync<string>("() => Chart.version");
+        await Expect(Page.Locator("#chartVersion")).ToHaveTextAsync($"Chart.js v{version}");
         var initial = await Page.EvaluateAsync<string>("id => Chart.getChart(id).data.datasets[0].data.join()", id);
         await Button("Randomize").ClickAsync();
         await Page.WaitForFunctionAsync("args => Chart.getChart(args.id).data.datasets[0].data.join() !== args.initial",
