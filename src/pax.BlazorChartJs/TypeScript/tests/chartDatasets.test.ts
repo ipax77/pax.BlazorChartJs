@@ -8,7 +8,12 @@ import {
 import type { InteropChartDataset } from "../types";
 
 function stubChart(datasets: InteropChartDataset[]) {
-    const chart = { config: { type: "bar" }, data: { datasets }, update: vi.fn() };
+    const chart = {
+        config: { type: "bar" },
+        data: { datasets, labels: ["Jan"] },
+        options: { responsive: true },
+        update: vi.fn()
+    };
     vi.stubGlobal("Chart", { getChart: () => chart });
     return chart;
 }
@@ -61,6 +66,48 @@ test("a removed dataset type cannot authorize a transition for the remaining dat
     expect(chart.update).not.toHaveBeenCalled();
 });
 
+test("a rejected smooth batch preserves the entire live chart, including retained dataset properties", async () => {
+    const values = [42];
+    const sales = { id: "sales", data: values, borderWidth: 3, type: "line" };
+    const cost = { id: "cost", data: [15] };
+    const datasets = [sales, cost];
+    const chart = stubChart(datasets);
+    const { labels } = chart.data;
+    const { options } = chart;
+    const before = structuredClone(chart.data);
+
+    // The replacement drops the line type, so the proposed chart cannot use its transition.
+    await expect(applyDatasetChangesSmooth("chart", null, ["new", "sales"],
+        [{ id: "new", data: [99] }], [{ id: "sales", data: [7] }], ["cost"], ["Feb"],
+        { responsive: false, datasets: { line: { transitions: { trace: {} } } } }, "trace"))
+        .rejects.toThrow(/'trace'.*not found in chart transitions/);
+
+    expect(chart.data).toStrictEqual(before);
+    expect(chart.data.datasets).toBe(datasets);
+    expect(chart.data.datasets[0]).toBe(sales);
+    expect(chart.data.datasets[1]).toBe(cost);
+    expect(sales.data).toBe(values);
+    expect(chart.data.labels).toBe(labels);
+    expect(chart.options).toBe(options);
+    expect(chart.options.responsive).toBe(true);
+    expect(chart.update).not.toHaveBeenCalled();
+});
+
+test("a smooth type change can use the new type's transition and retain the dataset object", async () => {
+    const sales = { id: "sales", data: [42] };
+    const chart = stubChart([sales]);
+    const replacement = { id: "sales", type: "line", data: [7] };
+    const options = { datasets: { line: { transitions: { trace: {} } } } };
+
+    await applyDatasetChangesSmooth("chart", null, ["sales"], [], [replacement], [], ["Feb"], options, "trace");
+
+    expect(chart.data.datasets[0]).toBe(sales);
+    expect(sales).toStrictEqual(replacement);
+    expect(chart.data.labels).toStrictEqual(["Feb"]);
+    expect(chart.options).toBe(options);
+    expect(chart.update).toHaveBeenCalledExactlyOnceWith("trace");
+});
+
 test("a transition inherited from the prototype is not a configured update mode", async () => {
     const chart = stubChart([{ id: "sales" }]);
     const options = { transitions: Object.create({ inherited: {} }) };
@@ -80,5 +127,25 @@ test("mismatched binary metadata and byte arrays are rejected before changing th
     ], "none", new Uint8Array(4))).toThrow(/metadata count does not match binary payload count/);
 
     expect(chart.data.datasets[0].data).toStrictEqual([42]);
+    expect(chart.update).not.toHaveBeenCalled();
+});
+
+test.each([
+    { datasetId: "cost", bytes: new Uint8Array(3), error: /'cost' is too small/ },
+    { datasetId: "missing", bytes: new Uint8Array(4), error: /'missing' was not found/ }
+])("a failed second binary payload for $datasetId leaves both datasets untouched", ({ datasetId, bytes, error }) => {
+    const sales = [42];
+    const cost = [15];
+    const chart = stubChart([{ id: "sales", data: sales }, { id: "cost", data: cost }]);
+    const before = structuredClone(chart.data);
+
+    expect(() => setDatasetsBinaryData("chart", [
+        { datasetId: "sales", format: "Int32Y", count: 1 },
+        { datasetId, format: "Int32Y", count: 1 }
+    ], "none", new Uint8Array([7, 0, 0, 0]), bytes)).toThrow(error);
+
+    expect(chart.data).toStrictEqual(before);
+    expect(chart.data.datasets[0].data).toBe(sales);
+    expect(chart.data.datasets[1].data).toBe(cost);
     expect(chart.update).not.toHaveBeenCalled();
 });

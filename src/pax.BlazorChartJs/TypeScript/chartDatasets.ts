@@ -301,38 +301,13 @@ function getStringProperty(value: unknown, propertyName: string): string | undef
     return typeof propertyValue === "string" ? propertyValue : undefined;
 }
 
-function hasDatasetTypeTransition(chart: ChartInstance, updateAnimation: string): boolean {
-    const datasetOptions = chart.options?.datasets;
-    if (datasetOptions == undefined || typeof datasetOptions !== "object") {
-        return false;
-    }
-
-    const checkedTypes = new Set<string>();
-    const chartType = getStringProperty(chart.config, "type");
-    if (chartType != undefined) {
-        checkedTypes.add(chartType);
-    }
-
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-        const datasetType = getStringProperty(chart.data.datasets[i], "type");
-        if (datasetType != undefined) {
-            checkedTypes.add(datasetType);
-        }
-    }
-
-    for (const datasetType of checkedTypes) {
-        const typedDatasetOptions = (datasetOptions as Record<string, unknown>)[datasetType];
-        if (typedDatasetOptions != undefined
-            && typeof typedDatasetOptions === "object"
-            && hasOwnProperty((typedDatasetOptions as Record<string, unknown>).transitions, updateAnimation)) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-function validateUpdateAnimation(chart: ChartInstance, updateAnimation: ChartUpdateAnimation): string | undefined {
+function validateUpdateAnimation(
+    chart: ChartInstance,
+    updateAnimation: ChartUpdateAnimation,
+    options: ChartJsOptionsPayload | null | undefined,
+    finalDatasets: InteropChartDataset[],
+    updates: ChartJsDatasetPayload[]
+): string | undefined {
     if (updateAnimation == undefined) {
         return undefined;
     }
@@ -341,10 +316,34 @@ function validateUpdateAnimation(chart: ChartInstance, updateAnimation: ChartUpd
         throw new Error("Dataset smooth update animation must be a non-empty string.");
     }
 
-    if (builtInUpdateAnimations.has(updateAnimation)
-        || hasOwnProperty(chart.options?.transitions, updateAnimation)
-        || hasDatasetTypeTransition(chart, updateAnimation)) {
+    const effectiveOptions = options ?? chart.options;
+    if (builtInUpdateAnimations.has(updateAnimation) || hasOwnProperty(effectiveOptions?.transitions, updateAnimation)) {
         return updateAnimation;
+    }
+
+    const datasetOptions = effectiveOptions?.datasets;
+    if (datasetOptions != undefined && typeof datasetOptions === "object") {
+        const hasTransition = (source: unknown) => {
+            const type = getStringProperty(source, "type");
+            if (type == undefined) {
+                return false;
+            }
+            const typedOptions = (datasetOptions as Record<string, ChartJsOptionsPayload>)[type];
+            return hasOwnProperty(typedOptions?.transitions, updateAnimation);
+        };
+
+        if (hasTransition(chart.config)) {
+            return updateAnimation;
+        }
+
+        // A smooth replacement can change or drop the type without replacing the live object.
+        const updatesById = updates.length > 0 ? createDatasetMap(updates) : undefined;
+        for (const dataset of finalDatasets) {
+            const replacement = dataset.id != undefined ? updatesById?.get(dataset.id) : undefined;
+            if (hasTransition(replacement ?? dataset)) {
+                return updateAnimation;
+            }
+        }
     }
 
     throw new Error(`Dataset smooth update animation '${updateAnimation}' is not a built-in update mode and was not found in chart transitions.`);
@@ -397,14 +396,18 @@ function setDatasetsBinaryDataCore(chart: ChartInstance, payloads: BinaryDataset
     }
 
     const datasetsById = createDatasetMap(chart.data.datasets);
-    for (let i = 0; i < payloads.length; i++) {
-        const payload = payloads[i];
+    // Decode the entire batch before publishing any of its data to Chart.js.
+    const pending = payloads.map((payload, i) => {
         const dataset = datasetsById.get(payload.datasetId);
         if (dataset == undefined) {
             throw new Error(`Dataset '${payload.datasetId}' was not found.`);
         }
 
-        dataset.data = decodeBinaryDatasetData(binaryPayloads[i], payload);
+        return { dataset, data: decodeBinaryDatasetData(binaryPayloads[i], payload) };
+    });
+
+    for (const { dataset, data } of pending) {
+        dataset.data = data;
     }
 
     chart.update(updateMode ?? "none");
@@ -610,14 +613,6 @@ function applyDatasetChangesSmoothCore(
         return;
     }
 
-    if (labels != undefined) {
-        chart.data.labels = labels;
-    }
-
-    if (options != undefined) {
-        chart.options = options;
-    }
-
     const removeDatasetIdSet = new Set(datasetIdsToRemove ?? []);
     const candidateDatasetsById = createDatasetMap(chart.data.datasets);
 
@@ -626,15 +621,6 @@ function applyDatasetChangesSmoothCore(
         const datasetId = dataset.id;
         if (!removeDatasetIdSet.has(datasetId)) {
             candidateDatasetsById.set(datasetId, dataset);
-        }
-    }
-
-    for (let i = 0; i < datasetsToUpdateSmooth.length; i++) {
-        const newDataset = datasetsToUpdateSmooth[i];
-        const datasetId = newDataset.id;
-        const existingDataset = candidateDatasetsById.get(datasetId);
-        if (!removeDatasetIdSet.has(datasetId) && existingDataset != undefined) {
-            assignDatasetSmooth(existingDataset, newDataset);
         }
     }
 
@@ -647,8 +633,26 @@ function applyDatasetChangesSmoothCore(
         }
     }
 
+    const validatedUpdateAnimation = validateUpdateAnimation(chart, updateAnimation, options, finalDatasets, datasetsToUpdateSmooth);
+
+    if (labels != undefined) {
+        chart.data.labels = labels;
+    }
+
+    if (options != undefined) {
+        chart.options = options;
+    }
+
+    for (let i = 0; i < datasetsToUpdateSmooth.length; i++) {
+        const newDataset = datasetsToUpdateSmooth[i];
+        const datasetId = newDataset.id;
+        const existingDataset = candidateDatasetsById.get(datasetId);
+        if (!removeDatasetIdSet.has(datasetId) && existingDataset != undefined) {
+            assignDatasetSmooth(existingDataset, newDataset);
+        }
+    }
+
     chart.data.datasets = finalDatasets;
-    const validatedUpdateAnimation = validateUpdateAnimation(chart, updateAnimation);
     chart.update(validatedUpdateAnimation as UpdateMode | undefined);
     afterUpdate?.();
 }

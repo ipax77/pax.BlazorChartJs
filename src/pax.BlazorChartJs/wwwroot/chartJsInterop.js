@@ -976,39 +976,37 @@ function getStringProperty(value, propertyName) {
   const propertyValue = value[propertyName];
   return typeof propertyValue === "string" ? propertyValue : void 0;
 }
-function hasDatasetTypeTransition(chart, updateAnimation) {
-  const datasetOptions = chart.options?.datasets;
-  if (datasetOptions == void 0 || typeof datasetOptions !== "object") {
-    return false;
-  }
-  const checkedTypes = /* @__PURE__ */ new Set();
-  const chartType = getStringProperty(chart.config, "type");
-  if (chartType != void 0) {
-    checkedTypes.add(chartType);
-  }
-  for (let i = 0; i < chart.data.datasets.length; i++) {
-    const datasetType = getStringProperty(chart.data.datasets[i], "type");
-    if (datasetType != void 0) {
-      checkedTypes.add(datasetType);
-    }
-  }
-  for (const datasetType of checkedTypes) {
-    const typedDatasetOptions = datasetOptions[datasetType];
-    if (typedDatasetOptions != void 0 && typeof typedDatasetOptions === "object" && hasOwnProperty(typedDatasetOptions.transitions, updateAnimation)) {
-      return true;
-    }
-  }
-  return false;
-}
-function validateUpdateAnimation(chart, updateAnimation) {
+function validateUpdateAnimation(chart, updateAnimation, options, finalDatasets, updates) {
   if (updateAnimation == void 0) {
     return void 0;
   }
   if (typeof updateAnimation !== "string" || updateAnimation.length === 0) {
     throw new Error("Dataset smooth update animation must be a non-empty string.");
   }
-  if (builtInUpdateAnimations.has(updateAnimation) || hasOwnProperty(chart.options?.transitions, updateAnimation) || hasDatasetTypeTransition(chart, updateAnimation)) {
+  const effectiveOptions = options ?? chart.options;
+  if (builtInUpdateAnimations.has(updateAnimation) || hasOwnProperty(effectiveOptions?.transitions, updateAnimation)) {
     return updateAnimation;
+  }
+  const datasetOptions = effectiveOptions?.datasets;
+  if (datasetOptions != void 0 && typeof datasetOptions === "object") {
+    const hasTransition = (source) => {
+      const type = getStringProperty(source, "type");
+      if (type == void 0) {
+        return false;
+      }
+      const typedOptions = datasetOptions[type];
+      return hasOwnProperty(typedOptions?.transitions, updateAnimation);
+    };
+    if (hasTransition(chart.config)) {
+      return updateAnimation;
+    }
+    const updatesById = updates.length > 0 ? createDatasetMap(updates) : void 0;
+    for (const dataset of finalDatasets) {
+      const replacement = dataset.id != void 0 ? updatesById?.get(dataset.id) : void 0;
+      if (hasTransition(replacement ?? dataset)) {
+        return updateAnimation;
+      }
+    }
   }
   throw new Error(`Dataset smooth update animation '${updateAnimation}' is not a built-in update mode and was not found in chart transitions.`);
 }
@@ -1042,13 +1040,15 @@ function setDatasetsBinaryDataCore(chart, payloads, updateMode, binaryPayloads) 
     throw new Error("Binary dataset metadata count does not match binary payload count.");
   }
   const datasetsById = createDatasetMap(chart.data.datasets);
-  for (let i = 0; i < payloads.length; i++) {
-    const payload = payloads[i];
+  const pending = payloads.map((payload, i) => {
     const dataset = datasetsById.get(payload.datasetId);
     if (dataset == void 0) {
       throw new Error(`Dataset '${payload.datasetId}' was not found.`);
     }
-    dataset.data = decodeBinaryDatasetData(binaryPayloads[i], payload);
+    return { dataset, data: decodeBinaryDatasetData(binaryPayloads[i], payload) };
+  });
+  for (const { dataset, data } of pending) {
+    dataset.data = data;
   }
   chart.update(updateMode ?? "none");
 }
@@ -1197,12 +1197,6 @@ function applyDatasetChangesSmoothCore(chart, desiredDatasetIds, datasetsToAdd, 
   if (!chart || !chart.data) {
     return;
   }
-  if (labels != void 0) {
-    chart.data.labels = labels;
-  }
-  if (options != void 0) {
-    chart.options = options;
-  }
   const removeDatasetIdSet = new Set(datasetIdsToRemove ?? []);
   const candidateDatasetsById = createDatasetMap(chart.data.datasets);
   for (let i = 0; i < datasetsToAdd.length; i++) {
@@ -1210,14 +1204,6 @@ function applyDatasetChangesSmoothCore(chart, desiredDatasetIds, datasetsToAdd, 
     const datasetId = dataset.id;
     if (!removeDatasetIdSet.has(datasetId)) {
       candidateDatasetsById.set(datasetId, dataset);
-    }
-  }
-  for (let i = 0; i < datasetsToUpdateSmooth.length; i++) {
-    const newDataset = datasetsToUpdateSmooth[i];
-    const datasetId = newDataset.id;
-    const existingDataset = candidateDatasetsById.get(datasetId);
-    if (!removeDatasetIdSet.has(datasetId) && existingDataset != void 0) {
-      assignDatasetSmooth(existingDataset, newDataset);
     }
   }
   const finalDatasets = [];
@@ -1228,8 +1214,22 @@ function applyDatasetChangesSmoothCore(chart, desiredDatasetIds, datasetsToAdd, 
       finalDatasets.push(dataset);
     }
   }
+  const validatedUpdateAnimation = validateUpdateAnimation(chart, updateAnimation, options, finalDatasets, datasetsToUpdateSmooth);
+  if (labels != void 0) {
+    chart.data.labels = labels;
+  }
+  if (options != void 0) {
+    chart.options = options;
+  }
+  for (let i = 0; i < datasetsToUpdateSmooth.length; i++) {
+    const newDataset = datasetsToUpdateSmooth[i];
+    const datasetId = newDataset.id;
+    const existingDataset = candidateDatasetsById.get(datasetId);
+    if (!removeDatasetIdSet.has(datasetId) && existingDataset != void 0) {
+      assignDatasetSmooth(existingDataset, newDataset);
+    }
+  }
   chart.data.datasets = finalDatasets;
-  const validatedUpdateAnimation = validateUpdateAnimation(chart, updateAnimation);
   chart.update(validatedUpdateAnimation);
   afterUpdate?.();
 }
