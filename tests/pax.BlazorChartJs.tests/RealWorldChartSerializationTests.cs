@@ -7,6 +7,7 @@ namespace pax.BlazorChartJs.tests;
 public sealed class RealWorldChartSerializationTests
 {
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void BaseAndDerivedTypesShareCompactChartAndUpdatePayloads()
     {
         ChartJsConfig config = new PluginConfig

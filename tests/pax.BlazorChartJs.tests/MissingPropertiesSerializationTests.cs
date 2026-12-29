@@ -132,6 +132,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void RadarUnprefixedLineAndPointPropertiesSerialize()
     {
         RadarDataset dataset = new()
@@ -210,6 +211,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void DatasetScriptableOptionsSerializeMarkersAndPreserveUnionShapes()
     {
         LineDataset lineDataset = new()
@@ -449,6 +451,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void GlobalChartOptionsSerializeWithChartJsPropertyNames()
     {
         ChartJsOptions options = new()
@@ -497,6 +500,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void ChartJsDefaultsOptionsExcludeLibraryEventFlags()
     {
         ChartJsDefaultsOptions defaults = new()

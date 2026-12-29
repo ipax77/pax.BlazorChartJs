@@ -3,7 +3,7 @@ using pax.BlazorChartJs;
 
 namespace pax.BlazorChartJs.Benchmarks;
 
-// Keep metadata-heavy source generation in the non-packable benchmark assembly.
+// Compare the benchmark's combined generation modes with production's metadata-only context.
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,

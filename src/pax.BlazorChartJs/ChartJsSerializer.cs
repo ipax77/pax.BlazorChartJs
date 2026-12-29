@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace pax.BlazorChartJs;
 
@@ -42,7 +43,10 @@ internal static class ChartJsSerializer
 
     internal static SerializedChartJsPayload Serialize<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, Options.GetTypeInfo(typeof(T)));
+        // Object roots include derived configurations, setup defaults and single datasets.
+        // Look up their exact contract so an unknown subtype cannot lose its extra members.
+        var type = typeof(T) == typeof(object) && value != null ? value.GetType() : typeof(T);
+        var json = JsonSerializer.Serialize(value, Options.GetTypeInfo(type));
         return new(json, ContainsChartJsFunctionMarker(json));
     }
 
@@ -61,42 +65,26 @@ internal static class ChartJsSerializer
     // itself be an exact ChartJsDataset, ChartJsAxis or ChartJsAxisTick.
     internal static JsonSerializerOptions CreateOptions(Type? omitConverterFor = null)
     {
-        var options = new JsonSerializerOptions
+        var options = new JsonSerializerOptions(ChartJsJsonContext.Default.Options);
+        if (omitConverterFor != null)
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters =
+            var converter = options.Converters.Single(c => c.CanConvert(omitConverterFor));
+            options.Converters.Remove(converter);
+        }
+
+        // Every contract lookup, including nested object values, tries generated metadata
+        // first. Keep support for consumer models and anonymous points on reflection hosts.
+        if (JsonSerializer.IsReflectionEnabledByDefault)
+        {
+            options.TypeInfoResolverChain.Add(new DefaultJsonTypeInfoResolver());
+            if (omitConverterFor != typeof(ChartJsDataset))
             {
-                new JsonStringEnumConverter<ChartType>(),
-                new JsonStringEnumConverter<ChartJsEventType>(),
-                new JsonStringEnumConverter<ChartJsEventSource>(),
-                new IndexableOptionStringConverter(),
-                new IndexableOptionDoubleConverter(),
-                new IndexableOptionIntConverter(),
-                new IndexableOptionBoolConverter(),
-                new IndexableOptionObjectConverter(),
-                new IndexableOptionFontConverter(),
-                new PaddingJsonConverter(),
-                new StringOrDoubleValueConverter()
+                // Historically custom enums inside dataset lists use numeric values.
+                options.Converters.Add(new JsonStringEnumConverter());
             }
-        };
-
-        if (omitConverterFor != typeof(ChartJsDataset))
-        {
-            // Historically custom enums inside dataset lists use numeric values.
-            options.Converters.Add(new JsonStringEnumConverter());
-            options.Converters.Add(new ChartJsRuntimeTypeConverter<ChartJsDataset>());
-        }
-        if (omitConverterFor != typeof(ChartJsAxis))
-        {
-            options.Converters.Add(new ChartJsRuntimeTypeConverter<ChartJsAxis>());
-        }
-        if (omitConverterFor != typeof(ChartJsAxisTick))
-        {
-            options.Converters.Add(new ChartJsRuntimeTypeConverter<ChartJsAxisTick>());
         }
 
-        options.MakeReadOnly(populateMissingResolver: true);
+        options.MakeReadOnly();
         return options;
     }
 }

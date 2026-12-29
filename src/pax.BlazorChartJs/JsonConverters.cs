@@ -143,11 +143,13 @@ internal sealed class PaddingJsonConverter : JsonConverter<Padding>
 
 internal sealed class ChartJsRuntimeTypeConverter<T> : JsonConverter<T> where T : class
 {
-    private static readonly JsonSerializerOptions WriteOptions = ChartJsSerializer.CreateOptions(typeof(T));
+    // The generated context constructs these converters while initializing its own
+    // default options. Wait until the first write before copying those options.
+    private static readonly Lazy<JsonSerializerOptions> WriteOptions = new(() => ChartJsSerializer.CreateOptions(typeof(T)));
 
     public override T? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         => throw new NotSupportedException("Chart configuration serialization is write-only.");
 
     public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
-        => JsonSerializer.Serialize(writer, value, WriteOptions.GetTypeInfo(value.GetType()));
+        => JsonSerializer.Serialize(writer, value, WriteOptions.Value.GetTypeInfo(value.GetType()));
 }

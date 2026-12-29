@@ -5,7 +5,7 @@ namespace pax.BlazorChartJs;
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    GenerationMode = JsonSourceGenerationMode.Serialization,
+    GenerationMode = JsonSourceGenerationMode.Metadata,
     Converters = new[]
     {
         typeof(JsonStringEnumConverter<ChartType>),
@@ -32,6 +32,13 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(ChartJsAxis))]
 [JsonSerializable(typeof(ChartJsAxisTick))]
 [JsonSerializable(typeof(ChartJsScalePosition))]
+// Indexable converters serialize these interfaces directly, outside the model graph.
+[JsonSerializable(typeof(IList<string>))]
+[JsonSerializable(typeof(IList<double>))]
+[JsonSerializable(typeof(IList<int>))]
+[JsonSerializable(typeof(IList<bool>))]
+[JsonSerializable(typeof(IList<object>))]
+[JsonSerializable(typeof(IList<Font>))]
 [JsonSerializable(typeof(IndexableOption<string>))]
 [JsonSerializable(typeof(IndexableOption<double>))]
 [JsonSerializable(typeof(IndexableOption<int>))]
@@ -55,10 +62,15 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(ChartJsData))]
 [JsonSerializable(typeof(AddDataObject))]
 [JsonSerializable(typeof(SetDataObject))]
+[JsonSerializable(typeof(Dictionary<string, SetDataObject>))]
 [JsonSerializable(typeof(CartesianAxisTick))]
 [JsonSerializable(typeof(ChartJsFunction))]
 
 // Datasets
+[JsonSerializable(typeof(IList<ChartJsDataset>))]
+[JsonSerializable(typeof(DataPoint))]
+[JsonSerializable(typeof(BubbleDataPoint))]
+[JsonSerializable(typeof(ChartJsPoint))]
 [JsonSerializable(typeof(BarDataset))]
 [JsonSerializable(typeof(BubbleDataset))]
 [JsonSerializable(typeof(LineDataset))]
@@ -109,12 +121,33 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(ChartJsEventType))]
 [JsonSerializable(typeof(ChartJsEventSource))]
 
-// Defaults
+// Common values stored in object-typed data, transitions and scriptable options.
+[JsonSerializable(typeof(object))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(byte))]
+[JsonSerializable(typeof(sbyte))]
+[JsonSerializable(typeof(short))]
+[JsonSerializable(typeof(ushort))]
 [JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(uint))]
+[JsonSerializable(typeof(long))]
+[JsonSerializable(typeof(ulong))]
 [JsonSerializable(typeof(float))]
 [JsonSerializable(typeof(double))]
 [JsonSerializable(typeof(decimal))]
+[JsonSerializable(typeof(DateTime))]
+[JsonSerializable(typeof(DateTimeOffset))]
+[JsonSerializable(typeof(DateOnly))]
+[JsonSerializable(typeof(System.Text.Json.JsonElement))]
+[JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(int[]))]
+[JsonSerializable(typeof(double[]))]
+[JsonSerializable(typeof(string[]))]
+[JsonSerializable(typeof(object[]))]
+[JsonSerializable(typeof(List<int>))]
+[JsonSerializable(typeof(List<double>))]
+[JsonSerializable(typeof(List<string>))]
+[JsonSerializable(typeof(List<object>))]
 
 internal sealed partial class ChartJsJsonContext : JsonSerializerContext;

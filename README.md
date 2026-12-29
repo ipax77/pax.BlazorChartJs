@@ -288,6 +288,7 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 
 ### Unreleased
 
+- Built-in chart configurations and updates use source-generated JSON metadata. Custom configurations, derived datasets and anonymous data points continue to use reflection when enabled.
 - Chart configs and dataset updates now use compact JSON and avoid intermediate strings for datasets, axes and ticks.
 - `SetData(...)` preserves scalar and indexed colors and resolves `ChartJsFunction` colors. See the [callback sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventcallbackChartComp.razor).
 - A chart can retry global defaults after a serialization failure in the same scope.

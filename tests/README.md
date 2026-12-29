@@ -1,3 +1,17 @@
+# Chart serialization
+
+Run the full .NET suite with reflection enabled to cover custom configurations,
+derived datasets and anonymous objects. Run the built-in cases again with
+System.Text.Json reflection disabled to catch missing generated contracts.
+
+```powershell
+dotnet test tests/pax.BlazorChartJs.tests/pax.BlazorChartJs.tests.csproj
+dotnet test tests/pax.BlazorChartJs.tests/pax.BlazorChartJs.tests.csproj -p:JsonSerializerIsReflectionEnabledByDefault=false --filter "TestCategory!=RequiresReflection"
+```
+
+The switch applies to the isolated .NET tests. Keep reflection enabled in Blazor
+hosts for JS interop and application-defined models.
+
 # Playwright Tests
 
 The Playwright test project starts the local `pax.BlazorChartJs.wasmtest` app for the test run and stops it after the run.
