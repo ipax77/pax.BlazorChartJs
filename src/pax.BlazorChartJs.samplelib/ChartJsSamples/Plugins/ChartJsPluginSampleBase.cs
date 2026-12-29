@@ -25,6 +25,10 @@ public abstract class ChartJsPluginSampleBase : ChartJsDocsBaseComponent, IAsync
 
     protected abstract string PluginId { get; }
 
+    protected SampleTab PluginConfigTab(PluginSampleChartJsConfig config) =>
+        new("config", "Config", () => SampleCode.Config(config.Type, config.Options,
+            nameof(PluginSampleChartJsConfig), plugin: PluginId));
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && !pluginRegistered && !pluginRegistrationStarted)

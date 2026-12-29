@@ -37,6 +37,8 @@ Start with the live [TestPage](https://ipax77.github.io/pax.BlazorChartJs/) or t
 
 The Chart.js sample gallery mirrors the official sample set as runnable Blazor components. It covers bar, line, area, other chart types, scales, scale options, legends, titles, subtitles, tooltips, scriptable options, animations, advanced samples, and plugin samples. Library-specific demos cover events, HTML legends, datalabels, callback modules, plugin registration, update flows, and multiple-chart scenarios.
 
+See [Adding a Chart.js sample](src/pax.BlazorChartJs.samplelib/ChartJsSamples/README.md) for the component structure and how to keep C# and JavaScript examples in sync with the chart.
+
 ## Installation
 
 **Using a coding agent?** Give it the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md): "Read this guide, check my installed package version, and use its examples when adding charts." It covers interactive rendering, exact update APIs, callbacks, and troubleshooting. [llms.txt](https://github.com/ipax77/pax.BlazorChartJs/blob/main/llms.txt) indexes the documentation. Both files are also included as passive documentation in the NuGet package; agents do not necessarily discover them automatically.

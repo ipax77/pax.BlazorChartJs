@@ -42,103 +42,13 @@ public partial class ChartJsBarBorderRadiusSample
 
     protected override IReadOnlyList<ChartJsDocsAction> Actions => actions;
 
-    protected override ChartJsDocsCodeSet CSharpCode => CSharp;
-
-    protected override ChartJsDocsCodeSet JavaScriptCode => JavaScript;
+    private IReadOnlyList<SampleTab> Tabs { get; set; } = [];
 
     protected override void OnInitialized()
     {
         actions = CreateRandomizeNumbersActions();
+        Tabs = [SampleTab.Config(Config), SampleTab.Setup(Config), SampleTab.Update(UpdateCode)];
     }
 
-    private static readonly ChartJsDocsCodeSet CSharp = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.bar,
-            Data = data,
-            Options = CreateOptions("Chart.js Bar Chart", "top"),
-        };
-        """,
-        """
-        var data = new ChartJsData
-        {
-            Labels = [.. MonthLabels],
-            Datasets =
-            [
-                new BarDataset
-                {
-                    Label = "Fully Rounded",
-                    Data = RandomNumbers(),
-                    BorderWidth = 2,
-                    BorderRadius = double.MaxValue,
-                    BorderSkipped = new IndexableOption<object>(false),
-                },
-                new BarDataset
-                {
-                    Label = "Small Radius",
-                    Data = RandomNumbers(),
-                    BorderWidth = 2,
-                    BorderRadius = 5,
-                    BorderSkipped = new IndexableOption<object>(false),
-                },
-            ],
-        };
-        """,
-        """
-        void Randomize()
-        {
-            config.SetData(CreateRandomData(config.Data.Datasets));
-        }
-        """);
-
-    private static readonly ChartJsDocsCodeSet JavaScript = new(
-        """
-        const config = {
-          type: 'bar',
-          data,
-          options: {
-            responsive: true,
-            plugins: {
-              legend: { position: 'top' },
-              title: { display: true, text: 'Chart.js Bar Chart' }
-            }
-          }
-        };
-        """,
-        """
-        const labels = Utils.months({count: 7});
-        const data = {
-          labels,
-          datasets: [
-            {
-              label: 'Fully Rounded',
-              data: Utils.numbers({count: 7, min: -100, max: 100}),
-              borderWidth: 2,
-              borderRadius: Number.MAX_VALUE,
-              borderSkipped: false
-            },
-            {
-              label: 'Small Radius',
-              data: Utils.numbers({count: 7, min: -100, max: 100}),
-              borderWidth: 2,
-              borderRadius: 5,
-              borderSkipped: false
-            }
-          ]
-        };
-        """,
-        """
-        const actions = [
-          {
-            name: 'Randomize',
-            handler(chart) {
-              chart.data.datasets.forEach(dataset => {
-                dataset.data = Utils.numbers({count: chart.data.labels.length, min: -100, max: 100});
-              });
-              chart.update();
-            }
-          }
-        ];
-        """);
+    private SampleCode UpdateCode() => SampleCode.DataUpdate(Config, LatestAction);
 }

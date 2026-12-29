@@ -45,90 +45,12 @@ public abstract class ChartJsAdvancedLinearGradientSampleBase : ChartJsDocsBaseC
         ];
     }
 
-    protected static ChartJsDocsCodeSet CSharpCode { get; } = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions
-            {
-                Responsive = true,
-                Plugins = new Plugins
-                {
-                    Legend = new Legend { Position = "top" },
-                },
-            },
-        };
-        """,
-        """
-        var data = new ChartJsData
-        {
-            Labels = CreateMonthLabels(7),
-            Datasets =
-            [
-                new LineDataset
-                {
-                    Label = "Dataset 1",
-                    Data = RandomNumbers(7),
-                    BorderColor = ChartJsFunction.FromName("linearGradientBorderColor"),
-                },
-            ],
-        };
-        """,
-        """
-        void Randomize() => config.SetData(CreateRandomData(config.Data.Datasets));
-
-        void AddData() => config.AddData(
-            GetMonthLabel(config.Data.Labels.Count),
-            null,
-            CreateAddedData(config.Data.Datasets));
-
-        void RemoveData()
-        {
-            if (config.Data.Labels.Count > 0)
-            {
-                config.RemoveData();
-            }
-        }
-        """);
-
-    protected static ChartJsDocsCodeSet JavaScriptCode { get; } = new(
-        """
-        const config = {
-          type: 'line',
-          data,
-          options: {
-            responsive: true,
-            plugins: {
-              legend: { position: 'top' }
-            }
-          }
-        };
-        """,
-        """
-        const labels = Utils.months({count: 7});
-        const data = {
-          labels,
-          datasets: [
-            {
-              label: 'Dataset 1',
-              data: Utils.numbers(NUMBER_CFG),
-              borderColor(context) {
-                const {ctx, chartArea} = context.chart;
-                return chartArea ? getGradient(ctx, chartArea) : undefined;
-              }
-            }
-          ]
-        };
-        """,
-        """
-        const actions = [
-          { name: 'Randomize', handler(chart) { chart.data.datasets.forEach(dataset => { dataset.data = Utils.numbers({count: chart.data.labels.length, min: -100, max: 100}); }); chart.update(); } },
-          { name: 'Add Data', handler(chart) { chart.data.labels = Utils.months({count: chart.data.labels.length + 1}); chart.data.datasets.forEach(dataset => dataset.data.push(Utils.rand(-100, 100))); chart.update(); } },
-          { name: 'Remove Data', handler(chart) { chart.data.labels.splice(-1, 1); chart.data.datasets.forEach(dataset => dataset.data.pop()); chart.update(); } }
-        ];
-        """);
+    protected IReadOnlyList<SampleTab> Tabs =>
+    [
+        SampleTab.Config(Config),
+        SampleTab.Setup(Config),
+        SampleTab.Update(() => SampleCode.DataUpdate(Config, LatestAction)),
+    ];
 
     protected static string CallbacksCode { get; } =
         """

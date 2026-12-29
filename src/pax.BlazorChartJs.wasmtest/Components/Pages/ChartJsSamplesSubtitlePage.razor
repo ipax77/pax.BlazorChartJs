@@ -1,6 +1,6 @@
 @page "/chartjs-samples/subtitle"
 @page "/chartjs-samples/subtitle/{SampleId}"
-@using pax.BlazorChartJs.samplelib.ChartJsSamples.Backlog
+@using pax.BlazorChartJs.samplelib.ChartJsSamples.Subtitles
 
 <PageTitle>Chart.js Subtitle</PageTitle>
 
@@ -9,6 +9,4 @@
 @code {
     [Parameter]
     public string? SampleId { get; set; }
-
-    private string ResolvedSampleId => string.IsNullOrWhiteSpace(SampleId) ? SampleCatalog.DefaultId("subtitle") : SampleId;
 }

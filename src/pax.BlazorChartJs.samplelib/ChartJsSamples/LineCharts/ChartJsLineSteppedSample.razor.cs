@@ -49,82 +49,32 @@ public partial class ChartJsLineSteppedSample
 
     protected override IReadOnlyList<ChartJsDocsAction> Actions => actions;
 
-    protected override ChartJsDocsCodeSet CSharpCode => CSharp;
-
-    protected override ChartJsDocsCodeSet JavaScriptCode => JavaScript;
-
-    protected override string CallbacksCode => Callbacks;
+    private IReadOnlyList<SampleTab> Tabs { get; set; } = [];
 
     protected override void OnInitialized()
     {
         actions = CreateSteppedActions();
+        Tabs = [SampleTab.Config(Config), SampleTab.Setup(Config), SampleTab.Update(UpdateCode)];
     }
 
-    private static readonly ChartJsDocsCodeSet CSharp = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions
-            {
-                Responsive = true,
-                Interaction = new Interactions { Intersect = false, Axis = "x" },
-                Plugins = new Plugins { Title = new Title { Display = true, Text = ChartJsFunction.FromName("lineSteppedTitle") } },
-            },
-        };
-        """,
-        """
-        var data = new ChartJsData
-        {
-            Labels = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6"],
-            Datasets =
-            [
-                new LineDataset { Label = "Dataset", Data = RandomNumbers(6), BorderColor = Red, Fill = false, Stepped = true },
-            ],
-        };
-        """,
-        """
-        void SetStepped(object stepped)
-        {
-            foreach (var dataset in config.Data.Datasets.OfType<LineDataset>())
-            {
-                dataset.Stepped = stepped;
-            }
+    private SampleCode UpdateCode() => SampleCode.DatasetProperty(Config, "Stepped", ((LineDataset)Config.Data.Datasets[0]).Stepped);
 
-            config.UpdateDatasets(config.Data.Datasets);
-        }
-        """);
+    private ChartJsDocsAction[] CreateSteppedActions()
+    {
+        return
+        [
+            CreateAction("step-false", "Step: false (default)", () => SetStepped(false)),
+            CreateAction("step-true", "Step: true", () => SetStepped(true)),
+            CreateAction("step-before", "Step: before", () => SetStepped("before")),
+            CreateAction("step-after", "Step: after", () => SetStepped("after")),
+            CreateAction("step-middle", "Step: middle", () => SetStepped("middle")),
+        ];
+    }
 
-    private static readonly ChartJsDocsCodeSet JavaScript = new(
-        """
-        const config = {
-          type: 'line',
-          data,
-          options: {
-            responsive: true,
-            interaction: { intersect: false, axis: 'x' },
-            plugins: { title: { display: true, text: (ctx) => 'Step ' + ctx.chart.data.datasets[0].stepped + ' Interpolation' } }
-          }
-        };
-        """,
-        """
-        const data = {
-          labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'],
-          datasets: [
-            { label: 'Dataset', data: Utils.numbers({count: 6, min: -100, max: 100}), borderColor: Utils.CHART_COLORS.red, fill: false, stepped: true }
-          ]
-        };
-        """,
-        """
-        const actions = [false, true, 'before', 'after', 'middle'].map(step => ({
-          name: 'Step: ' + step + (step === false ? ' (default)' : ''),
-          handler(chart) {
-            chart.data.datasets.forEach(dataset => { dataset.stepped = step; });
-            chart.update();
-          }
-        }));
-        """);
+    private void SetStepped(object stepped)
+    {
+        UpdateLineDatasets(dataset => dataset.Stepped = stepped);
+    }
 
     private const string Callbacks =
         """

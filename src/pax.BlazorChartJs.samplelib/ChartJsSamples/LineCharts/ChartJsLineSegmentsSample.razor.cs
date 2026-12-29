@@ -44,76 +44,12 @@ public partial class ChartJsLineSegmentsSample
 
     protected override IReadOnlyList<ChartJsDocsAction> Actions => NoActions;
 
-    protected override ChartJsDocsCodeSet CSharpCode => CSharp;
+    private IReadOnlyList<SampleTab> Tabs { get; set; } = [];
 
-    protected override ChartJsDocsCodeSet JavaScriptCode => JavaScript;
-
-    protected override string CallbacksCode => Callbacks;
-
-    private static readonly ChartJsDocsCodeSet CSharp = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions { Interaction = new Interactions { Intersect = false } },
-        };
-        """,
-        """
-        var data = new ChartJsData
-        {
-            Labels = [.. InitialMonthLabels],
-            Datasets =
-            [
-                new LineDataset
-                {
-                    Label = "My First Dataset",
-                    Data = [65, 59, null!, 48, 56, 57, 40],
-                    BorderColor = "rgb(75, 192, 192)",
-                    Segment = new
-                    {
-                        BorderColor = ChartJsFunction.FromName("lineSegmentBorderColor"),
-                        BorderDash = ChartJsFunction.FromName("lineSegmentBorderDash"),
-                    },
-                    SpanGaps = true,
-                    Fill = false,
-                    PointRadius = 0,
-                },
-            ],
-        };
-        """,
-        """
-        // This official sample has no actions.
-        """);
-
-    private static readonly ChartJsDocsCodeSet JavaScript = new(
-        """
-        const config = {
-          type: 'line',
-          data: {
-            labels: Utils.months({count: 7}),
-            datasets: [{
-              label: 'My First Dataset',
-              data: [65, 59, NaN, 48, 56, 57, 40],
-              borderColor: 'rgb(75, 192, 192)',
-              segment: {
-                borderColor: ctx => skipped(ctx, 'rgb(0,0,0,0.2)') || down(ctx, 'rgb(192,75,75)'),
-                borderDash: ctx => skipped(ctx, [6, 6])
-              },
-              spanGaps: true
-            }]
-          },
-          options: genericOptions
-        };
-        """,
-        """
-        const skipped = (ctx, value) => ctx.p0.skip || ctx.p1.skip ? value : undefined;
-        const down = (ctx, value) => ctx.p0.parsed.y > ctx.p1.parsed.y ? value : undefined;
-        const genericOptions = { fill: false, interaction: { intersect: false }, radius: 0 };
-        """,
-        """
-        // This official sample has no actions.
-        """);
+    protected override void OnInitialized()
+    {
+        Tabs = [SampleTab.Config(Config), SampleTab.Setup(Config)];
+    }
 
     private const string Callbacks =
         """

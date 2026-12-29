@@ -50,163 +50,81 @@ public abstract class ChartJsAdvancedProgrammaticEventsSampleBase : ChartJsDocsB
         ];
     }
 
-    protected static ChartJsDocsCodeSet CSharpCode { get; } = new(
-        [
-            new ChartJsDocsCodeTab(
-                "hover",
-                "Hover",
-                """
-                async Task TriggerHover()
-                {
-                    var module = await GetProgrammaticEventsModule();
-                    await module.InvokeVoidAsync(
-                        "triggerHover",
-                        config.ChartJsConfigGuid.ToString());
-                }
-                """),
-            new ChartJsDocsCodeTab(
-                "tooltip",
-                "Tooltip",
-                """
-                async Task TriggerTooltip()
-                {
-                    var module = await GetProgrammaticEventsModule();
-                    await module.InvokeVoidAsync(
-                        "triggerTooltip",
-                        config.ChartJsConfigGuid.ToString());
-                }
-                """),
-            new ChartJsDocsCodeTab(
-                ActionsTab,
-                "Actions",
-                """
-                actions =
-                [
-                    CreateAction("trigger-hover", "Trigger Hover", TriggerHover),
-                    CreateAction("trigger-tooltip", "Trigger Tooltip", TriggerTooltip),
-                ];
-                """),
-            new ChartJsDocsCodeTab(
-                ConfigTab,
-                "Config",
-                """
-                var config = new ChartJsConfig
-                {
-                    Type = ChartType.bar,
-                    Data = data,
-                    Options = new ChartJsOptions(),
-                };
-                """),
-            new ChartJsDocsCodeTab(
-                SetupTab,
-                "Setup",
-                """
-                var data = new ChartJsData
-                {
-                    Labels = MonthLabels,
-                    Datasets =
-                    [
-                        new BarDataset
-                        {
-                            Label = "Dataset 1",
-                            Data = RandomNumbers(),
-                            BorderColor = "rgb(255, 99, 132)",
-                            BackgroundColor = "rgba(255, 99, 132, 0.5)",
-                            HoverBorderWidth = 5,
-                            HoverBorderColor = "green",
-                        },
-                        new BarDataset
-                        {
-                            Label = "Dataset 2",
-                            Data = RandomNumbers(),
-                            BorderColor = "rgb(54, 162, 235)",
-                            BackgroundColor = "rgba(54, 162, 235, 0.5)",
-                            HoverBorderWidth = 5,
-                            HoverBorderColor = "green",
-                        },
-                    ],
-                };
+    protected IReadOnlyList<SampleTab> Tabs =>
+    [
+        SampleTab.Config(Config),
+        new("hover", "Hover", () => HoverCode),
+        new("tooltip", "Tooltip", () => TooltipCode),
+        new("setup", "Setup", SetupCode),
+        SampleTab.Update(UpdateCode),
+    ];
 
-                var module = await JSRuntime.InvokeAsync<IJSObjectReference>(
-                    "import",
-                    "./_content/pax.BlazorChartJs.samplelib/programmaticEvents.js");
-                """),
-        ]);
+    private static readonly SampleCode HoverCode = new(
+        """
+        async Task TriggerHover()
+        {
+            await module.InvokeVoidAsync(
+                "triggerHover",
+                config.ChartJsConfigGuid.ToString());
+        }
+        """,
+        """
+        function triggerHover(chart) {
+          if (chart.getActiveElements().length > 0) {
+            chart.setActiveElements([]);
+          } else {
+            chart.setActiveElements([
+              { datasetIndex: 0, index: 0 },
+              { datasetIndex: 1, index: 0 }
+            ]);
+          }
 
-    protected static ChartJsDocsCodeSet JavaScriptCode { get; } = new(
-        [
-            new ChartJsDocsCodeTab(
-                "hover",
-                "Hover",
-                """
-                function triggerHover(chart) {
-                  if (chart.getActiveElements().length > 0) {
-                    chart.setActiveElements([]);
-                  } else {
-                    chart.setActiveElements([
-                      { datasetIndex: 0, index: 0 },
-                      { datasetIndex: 1, index: 0 }
-                    ]);
-                  }
+          chart.update();
+        }
+        """);
 
-                  chart.update();
-                }
-                """),
-            new ChartJsDocsCodeTab(
-                "tooltip",
-                "Tooltip",
-                """
-                function triggerTooltip(chart) {
-                  const tooltip = chart.tooltip;
-                  if (tooltip.getActiveElements().length > 0) {
-                    tooltip.setActiveElements([], {x: 0, y: 0});
-                  } else {
-                    const chartArea = chart.chartArea;
-                    tooltip.setActiveElements([
-                      { datasetIndex: 0, index: 2 },
-                      { datasetIndex: 1, index: 2 }
-                    ], {
-                      x: (chartArea.left + chartArea.right) / 2,
-                      y: (chartArea.top + chartArea.bottom) / 2
-                    });
-                  }
+    private static readonly SampleCode TooltipCode = new(
+        """
+        async Task TriggerTooltip()
+        {
+            await module.InvokeVoidAsync(
+                "triggerTooltip",
+                config.ChartJsConfigGuid.ToString());
+        }
+        """,
+        """
+        function triggerTooltip(chart) {
+          const tooltip = chart.tooltip;
+          if (tooltip.getActiveElements().length > 0) {
+            tooltip.setActiveElements([], {x: 0, y: 0});
+          } else {
+            const chartArea = chart.chartArea;
+            tooltip.setActiveElements([
+              { datasetIndex: 0, index: 2 },
+              { datasetIndex: 1, index: 2 }
+            ], {
+              x: (chartArea.left + chartArea.right) / 2,
+              y: (chartArea.top + chartArea.bottom) / 2
+            });
+          }
 
-                  chart.update();
-                }
-                """),
-            new ChartJsDocsCodeTab(
-                ActionsTab,
-                "Actions",
-                """
-                const actions = [
-                  { name: 'Trigger Hover', handler: triggerHover },
-                  { name: 'Trigger Tooltip', handler: triggerTooltip }
-                ];
-                """),
-            new ChartJsDocsCodeTab(
-                ConfigTab,
-                "Config",
-                """
-                const config = {
-                  type: 'bar',
-                  data,
-                  options: {}
-                };
-                """),
-            new ChartJsDocsCodeTab(
-                SetupTab,
-                "Setup",
-                """
-                const labels = Utils.months({count: 7});
-                const data = {
-                  labels,
-                  datasets: [
-                    { label: 'Dataset 1', data: Utils.numbers(NUMBER_CFG), borderColor: Utils.CHART_COLORS.red, backgroundColor: Utils.transparentize(Utils.CHART_COLORS.red, 0.5), hoverBorderWidth: 5, hoverBorderColor: 'green' },
-                    { label: 'Dataset 2', data: Utils.numbers(NUMBER_CFG), borderColor: Utils.CHART_COLORS.blue, backgroundColor: Utils.transparentize(Utils.CHART_COLORS.blue, 0.5), hoverBorderWidth: 5, hoverBorderColor: 'green' }
-                  ]
-                };
-                """),
-        ]);
+          chart.update();
+        }
+        """);
+
+    private SampleCode UpdateCode() => LatestAction == "trigger-tooltip"
+        ? new("await TriggerTooltip();", "triggerTooltip(chart);")
+        : new("await TriggerHover();", "triggerHover(chart);");
+
+    private SampleCode SetupCode()
+    {
+        var data = SampleCode.Data(Config);
+        return data with
+        {
+            CSharp = data.CSharp + "\n\nvar module = await JSRuntime.InvokeAsync<IJSObjectReference>(" +
+                $"\"import\", \"{ProgrammaticEventsModule}\");",
+        };
+    }
 
     public async ValueTask DisposeAsync()
     {

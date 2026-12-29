@@ -57,10 +57,6 @@ public abstract class ChartJsBarSampleBase : ChartJsDocsBaseComponent
 
     protected abstract IReadOnlyList<ChartJsDocsAction> Actions { get; }
 
-    protected abstract ChartJsDocsCodeSet CSharpCode { get; }
-
-    protected abstract ChartJsDocsCodeSet JavaScriptCode { get; }
-
     protected ChartJsDocsAction[] CreateFullDatasetActions()
     {
         return
