@@ -28,7 +28,7 @@ public class SampleNavigationTests : ChartPageTest
             new { id, initial });
 
         await Expect(Page.Locator("#samples a")).ToHaveCountAsync(14);
-        await Expect(Page.Locator("#library a")).ToHaveCountAsync(21);
+        await Expect(Page.Locator("#library a")).ToHaveCountAsync(22);
         await Button("Chart.js Samples").ClickAsync();
         await Expect(Page.Locator("#chart-menu a")).ToHaveCountAsync(14);
         await Page.Locator("#chart-menu").GetByRole(AriaRole.Link, new() { Name = "Bar Charts" }).ClickAsync();
@@ -52,7 +52,7 @@ public class SampleNavigationTests : ChartPageTest
         var dialog = Page.GetByRole(AriaRole.Dialog);
         var input = dialog.GetByRole(AriaRole.Searchbox);
         await Expect(input).ToBeFocusedAsync();
-        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(96);
+        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(97);
         await input.FillAsync("nonexistent sample");
         await Expect(dialog.GetByRole(AriaRole.Status)).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
@@ -67,6 +67,24 @@ public class SampleNavigationTests : ChartPageTest
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(Current).ToHaveTextAsync("Linear Gradient");
         await Expect(Page.Locator("[data-chartjs-sample='linear-gradient'] canvas")).ToBeVisibleAsync();
+    }
+
+    [Test]
+    public async Task CustomPluginCreatesTheFirstChartWithItsBoxAnnotation()
+    {
+        await OpenAsync("custompluginchart");
+        var id = await WaitForChartAsync(Page.Locator("main canvas"));
+        // A fresh page assigns ID 0 to its first chart. A replacement would have a new ID.
+        Assert.That(await Page.EvaluateAsync<int>("id => Chart.getChart(id).id", id), Is.Zero);
+        var boxes = await Page.EvaluateAsync<string[]>(
+            """
+            id => {
+                const chart = Chart.getChart(id);
+                const plugin = Chart.registry.getPlugin('annotation');
+                return plugin._getState(chart).visibleElements.map(box => box.options.id);
+            }
+            """, id);
+        Assert.That(boxes, Is.EqualTo(new[] { "box1" }));
     }
 
     [Test]
@@ -103,7 +121,7 @@ public class SampleNavigationTests : ChartPageTest
         await OpenAsync("multiplecharts");
         var library = Button("Library Demos");
         await library.ClickAsync();
-        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(21);
+        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(22);
         await Page.Keyboard.PressAsync("Tab");
         await Page.Keyboard.PressAsync("Escape");
         await Expect(library).ToBeFocusedAsync();

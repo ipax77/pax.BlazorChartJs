@@ -158,6 +158,7 @@ internal static class SampleCatalog
         new("Plugins & legends", [
             new("datalabelschart", "Data labels", Description: "Configure datalabels per dataset."),
             new("preloadpluginchart", "Preload a plugin", Description: "Load a plugin before chart creation."),
+            new("custompluginchart", "Custom plugin", Description: "Highlight a range with a box annotation."),
             new("htmllegendchart", "HTML legend", Description: "Build an interactive external legend."),
             new("htmllegendpiechart", "HTML pie legend", Description: "Toggle slices from a custom legend."),
         ]),

@@ -8,6 +8,16 @@ namespace PlaywrightTests;
 public class BarChartTests : ChartPageTest
 {
     [Test]
+    public async Task ShowImagesRegistersOnlyTheImagePlugin()
+    {
+        await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/barchart");
+        var id = await WaitForChartAsync(Page.Locator("canvas"));
+        await Page.GetByRole(Microsoft.Playwright.AriaRole.Button, new() { Name = "ShowImages" }).ClickAsync();
+        await Page.WaitForFunctionAsync("id => Chart.getChart(id)?.isPluginEnabled('barIcons')", id);
+        Assert.That(await Page.EvaluateAsync<bool>("() => Boolean(Chart.registry.plugins.get('annotation'))"), Is.False);
+    }
+
+    [Test]
     public async Task AddDataTest()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/barchart");

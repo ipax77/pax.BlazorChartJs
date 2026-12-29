@@ -1,11 +1,4 @@
-﻿import * as annotationPlugin from './chartjs-plugin-annotation.min.js';
-
 const cmdrIconsMap = new Map();
-
-export async function registerPlugin() {
-    await import('./chartjs-plugin-annotation.min.js');
-    Chart.register(annotationPlugin);
-};
 
 export function registerImagePlugin(xWidth, yWidth) {
     const barIcons = barIconsPlugin();

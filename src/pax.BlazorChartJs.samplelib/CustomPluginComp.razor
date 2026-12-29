@@ -1,117 +1,77 @@
-﻿@using Microsoft.JSInterop
+﻿@using Microsoft.Extensions.Options
+@using Microsoft.JSInterop
 @using pax.BlazorChartJs
-@using System.Text.Json
-@implements IAsyncDisposable
 
-@inject IJSRuntime jsRuntime
+@inject IJSRuntime JSRuntime
+@inject IOptions<ChartJsSetupOptions> SetupOptions
 
-<h3>CustomPlugin <a href="https://github.com/chartjs/chartjs-plugin-annotation">chartjs-plugin-annotation</a></h3>
-
-<div class="btn-group">
-    <button type="button" class="btn btn-primary" @onclick="RegisterPlugin">RegisterPlugin</button>
-    <button type="button" class="btn btn-primary" @onclick="DrawChart">Draw</button>
-</div>
+<h3>Custom plugin <a href="https://github.com/chartjs/chartjs-plugin-annotation">chartjs-plugin-annotation</a></h3>
 
 <div class="chart-container w-75">
-    <ChartComponent @ref="chartComponent" ChartJsConfig="chartConfig" OnEventTriggered="EventTriggered"></ChartComponent>
+    @if (pluginRegistered)
+    {
+        <ChartComponent ChartJsConfig="chartConfig" />
+    }
 </div>
 
 @code {
-    private Lazy<Task<IJSObjectReference>>? moduleTask;
-    CustomChartJsConfig chartConfig = null!;
-    ChartComponent? chartComponent;
+    private bool pluginRegistered;
 
-    protected override void OnInitialized()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        moduleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>(
-        "import", "/customPlugin.js").AsTask());
-        base.OnInitialized();
+        if (!firstRender)
+        {
+            return;
+        }
 
-        chartConfig = new CustomChartJsConfig()
-            {
-                Type = ChartType.line,
-                Data = new ChartJsData()
-                {
-                    Labels = new List<string>() { "January", "February", "March", "April", "May", "June", "July" },
-                    Datasets = new List<ChartJsDataset>()
-                    {
-                        new LineDataset() {
-                            Label = "My First Dataset",
-                            Data = new List<object>() { 65, 59, 80, 81, 56, 55, 40 },
-                            Fill = false,
-                            BorderColor = "rgb(75, 192, 192)",
-                            Tension = 0.1
-                        }
-                    },
-                },
-                Options = new CustomChartJsOptions()
-                {
-                    Animation = new Animation()
-                    {
-                        OnCompleteEvent = true
-                    }
-                }
-            };
+        // The bundled annotation plugin registers itself with Chart.js on import.
+        await JSRuntime.InvokeVoidAsync("import", SetupOptions.Value.ChartJsLocation);
+        await JSRuntime.InvokeVoidAsync("import", "./_content/pax.BlazorChartJs.samplelib/chartjs-plugin-annotation.min.js");
+        pluginRegistered = true;
+        StateHasChanged();
     }
 
-    private async void EventTriggered(ChartJsEvent chartJsEvent)
+    private readonly CustomChartJsConfig chartConfig = new()
     {
-        //if (chartJsEvent is ChartJsInitEvent initEvent)
-        //{
-        //    await RegisterPlugin();
-        //    DrawChart();
-        //}
-        if (chartJsEvent is ChartJsAnimationCompleteEvent animationEvent)
+        Type = ChartType.line,
+        Data = new ChartJsData
         {
-            if (animationEvent.Initial)
+            Labels = ["January", "February", "March", "April", "May", "June", "July"],
+            Datasets =
+            [
+                new LineDataset
+                {
+                    Label = "My First Dataset",
+                    Data = new List<object> { 65, 59, 80, 81, 56, 55, 40 },
+                    Fill = false,
+                    BorderColor = "rgb(75, 192, 192)",
+                    Tension = 0.1
+                }
+            ]
+        },
+        Options = new CustomChartJsOptions
+        {
+            Plugins = new CustomPlugins
             {
-                await RegisterPlugin();
-                DrawChart();
+                Annotation = new AnnotationsSettings
+                {
+                    Common = new AnnotationCommon { DrawTime = "afterDraw" },
+                    Annotations = new Dictionary<string, object>
+                    {
+                        ["box1"] = new BoxAnimation
+                        {
+                            Type = "box",
+                            XMin = 1,
+                            XMax = 2,
+                            YMin = 50,
+                            YMax = 70,
+                            BackgroundColor = "rgba(255, 99, 132, 0.25)"
+                        }
+                    }
+                }
             }
         }
-    }
-
-    private async Task RegisterPlugin()
-    {
-        if (moduleTask != null)
-        {
-            var module = await moduleTask.Value.ConfigureAwait(false);
-            await module.InvokeVoidAsync("registerPlugin")
-                .ConfigureAwait(false);
-        }
-    }
-
-    private void DrawChart()
-    {
-        chartConfig.Options = new CustomChartJsOptions()
-            {
-                Plugins = new CustomPlugins()
-                {
-                    Annotation = new AnnotationsSettings()
-                    {
-                        Common = new AnnotationCommon()
-                        {
-                            DrawTime = "afterDraw"
-                        },
-                        Annotations = new Dictionary<string, object>()
-                        {
-                            { "box1", new BoxAnimation()
-                                {
-                                    Type = "box",
-                                    XMin = 1,
-                                    XMax = 2,
-                                    YMin = 50,
-                                    YMax = 70,
-                                    BackgroundColor = "rgba(255, 99, 132, 0.25)"
-                                }
-                            }
-                        }
-                    }
-                }
-            };
-
-        chartConfig.ReinitializeChart();
-    }
+    };
 
     public class CustomChartJsConfig : ChartJsConfig
     {
@@ -147,15 +107,5 @@
         public double? YMin { get; set; }
         public double? YMax { get; set; }
         public string? BackgroundColor { get; set; }
-
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (moduleTask != null && moduleTask.IsValueCreated)
-        {
-            var module = await moduleTask.Value.ConfigureAwait(false);
-            await module.DisposeAsync().ConfigureAwait(false);
-        }
     }
 }
