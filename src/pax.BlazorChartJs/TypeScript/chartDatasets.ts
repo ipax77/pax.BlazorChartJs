@@ -247,10 +247,29 @@ function setDataCore(chart: ChartInstance, labels: string[] | null | undefined, 
     chart.update();
 }
 
-export function setData(chartId: string, labels: string[] | null | undefined, datas: SetDataPayloadMap) {
+export async function setData(
+    chartId: string,
+    labels: string[] | null | undefined,
+    payload: SetDataPayloadMap | string,
+    setupOptions?: ChartSetupOptionsPayload | null,
+    hasChartJsFunctions?: boolean
+) {
     const chart = getLiveChart(chartId);
     if (!chart) {
         return;
+    }
+
+    const datas = parsePayload<SetDataPayloadMap>(payload);
+    if (!datas) {
+        return;
+    }
+
+    if (hasChartJsFunctions) {
+        // Use the same shape as initialization so callback resolution skips point data.
+        await resolveChartJsFunctions(setupOptions, { datasets: Object.values(datas) }, true);
+        if (getLiveChart(chartId) !== chart) {
+            return;
+        }
     }
 
     setDataCore(chart, labels, datas);

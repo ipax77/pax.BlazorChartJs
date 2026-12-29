@@ -71,6 +71,23 @@ public class ChartOptionsTests : ChartPageTest
     }
 
     [Test]
+    public async Task SetDataPreservesScalarColorAndResolvesCallback()
+    {
+        var canvasId = await OpenCallbackChart();
+        await WaitForBackgroundColorCallback(canvasId);
+        await AssertBackgroundColorCallback(canvasId, "SetData Color Callback", "#dc2626");
+
+        var updated = await Page.EvaluateAsync<bool>(
+            """
+            chartId => {
+                const dataset = Chart.getChart(chartId).data.datasets[0];
+                return dataset.borderColor === '#7f1d1d' && dataset.data.join(',') === '3,5,2';
+            }
+            """, canvasId);
+        Assert.That(updated, Is.True);
+    }
+
+    [Test]
     public async Task DatasetColorCallbackSwitchesWithDatasetUpdateApis()
     {
         var canvasId = await OpenCallbackChart();

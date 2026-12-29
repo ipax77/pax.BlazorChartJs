@@ -590,7 +590,7 @@ public sealed class MissingPropertiesSerializationTests
 
     private static JsonDocument SerializeToDocument<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonDocument.Parse(json);
     }
 

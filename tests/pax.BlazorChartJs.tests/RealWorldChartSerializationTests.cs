@@ -7,6 +7,81 @@ namespace pax.BlazorChartJs.tests;
 public sealed class RealWorldChartSerializationTests
 {
     [TestMethod]
+    public void BaseAndDerivedTypesShareCompactChartAndUpdatePayloads()
+    {
+        ChartJsConfig config = new PluginConfig
+        {
+            Type = ChartType.line,
+            Data = new()
+            {
+                Datasets =
+                [
+                    new ChartJsDataset { Id = "base", Data = [1] },
+                    new CustomDataset { Id = "custom", Extra = "visible", Data = [new { X = 1, Y = 2 }] },
+                    new DoughnutDataset { Id = "ring", Cutout = "40%", Radius = 10 }
+                ]
+            },
+            Options = new()
+            {
+                Extra = "plugin",
+                Scales = new()
+                {
+                    X = new ChartJsAxis { Ticks = new ChartJsAxisTick { Display = false } },
+                    Y = new LinearAxis { Ticks = new LinearAxisTick { StepSize = 2, Callback = ChartJsFunction.FromName("format") } }
+                }
+            }
+        };
+
+        var payload = ChartJsSerializer.SerializeConfig(config);
+        var options = ChartJsSerializer.SerializeOptions(config);
+        var datasets = ChartJsSerializer.Serialize(config.Data.Datasets);
+        Assert.IsTrue(payload.HasChartJsFunctions);
+        Assert.IsTrue(options.HasChartJsFunctions);
+        Assert.IsFalse(datasets.HasChartJsFunctions);
+        Assert.IsNotNull(payload.Json);
+        Assert.IsFalse(payload.Json.Contains('\n'));
+        var expected = ParseNode(
+            """
+            {
+              "type": "line",
+              "data": {
+                "labels": [],
+                "datasets": [
+                  { "id": "base", "data": [1] },
+                  { "id": "custom", "extra": "visible", "data": [{ "x": 1, "y": 2 }] },
+                  { "id": "ring", "cutout": "40%", "radius": 10, "data": [] }
+                ]
+              },
+              "options": {
+                "extra": "plugin",
+                "scales": {
+                  "x": { "ticks": { "display": false } },
+                  "y": { "ticks": { "stepSize": 2, "callback": { "__chartJsFunction": "format" } } }
+                }
+              }
+            }
+            """);
+        JsonAssert.AreEquivalent(expected, ParseNode(payload.Json));
+        JsonAssert.AreEquivalent(expected["options"]!, ParseNode(options.Json!));
+        JsonAssert.AreEquivalent(expected["data"]!["datasets"]!, ParseNode(datasets.Json!));
+    }
+
+    private sealed class PluginConfig : ChartJsConfig
+    {
+        public new PluginOptions? Options { get; set; }
+    }
+
+    private sealed record PluginOptions : ChartJsOptions
+    {
+        public string? Extra { get; set; }
+    }
+
+    private sealed record CustomDataset : LineDataset
+    {
+        public string? Extra { get; set; }
+    }
+
+    [TestMethod]
     public void MixedChartDocsSampleMatchesChartJsConfigShape()
     {
         var actual = NormalizeChartJsJson(SerializeToNode(CreateMixedDocsSampleConfig()));
@@ -379,7 +454,9 @@ public sealed class RealWorldChartSerializationTests
 
     private static JsonNode SerializeToNode<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = value is ChartJsConfig config
+            ? ChartJsSerializer.SerializeConfig(config).Json!
+            : JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonNode.Parse(json) ?? throw new InvalidOperationException("Serialized JSON was empty.");
     }
 

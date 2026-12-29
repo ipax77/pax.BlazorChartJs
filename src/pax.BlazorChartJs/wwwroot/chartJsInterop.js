@@ -139,7 +139,7 @@ function isChartJsFunctionMarker(value, path) {
 }
 
 // version.ts
-var chartJsInteropVersion = "0.9.3";
+var chartJsInteropVersion = "0.9.3.1";
 
 // chartEvents.ts
 async function triggerEvent(chartId, event, source, data) {
@@ -924,10 +924,20 @@ function setDataCore(chart, labels, datas) {
   }
   chart.update();
 }
-function setData(chartId, labels, datas) {
+async function setData(chartId, labels, payload, setupOptions, hasChartJsFunctions) {
   const chart = getLiveChart(chartId);
   if (!chart) {
     return;
+  }
+  const datas = parsePayload(payload);
+  if (!datas) {
+    return;
+  }
+  if (hasChartJsFunctions) {
+    await resolveChartJsFunctions(setupOptions, { datasets: Object.values(datas) }, true);
+    if (getLiveChart(chartId) !== chart) {
+      return;
+    }
   }
   setDataCore(chart, labels, datas);
 }

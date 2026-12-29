@@ -55,7 +55,7 @@ public sealed class ChartJsFunctionSerializationTests
     {
         var json = JsonSerializer.Serialize(
             ChartJsFunction.FromName("formatPercent"),
-            JsonSerializationTestOptions.Default);
+            ChartJsSerializer.Options);
 
         using var document = JsonDocument.Parse(json);
 
@@ -206,7 +206,7 @@ public sealed class ChartJsFunctionSerializationTests
 
     private static JsonDocument SerializeToDocument<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonDocument.Parse(json);
     }
 

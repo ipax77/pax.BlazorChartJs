@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace pax.BlazorChartJs;
@@ -20,9 +19,9 @@ namespace pax.BlazorChartJs;
         typeof(IndexableOptionFontConverter),
         typeof(PaddingJsonConverter),
         typeof(StringOrDoubleValueConverter),
-        typeof(ChartJsDatasetJsonConverter),
-        typeof(ChartJsAxisJsonConverter),
-        typeof(ChartJsAxisTickJsonConverter)
+        typeof(ChartJsRuntimeTypeConverter<ChartJsDataset>),
+        typeof(ChartJsRuntimeTypeConverter<ChartJsAxis>),
+        typeof(ChartJsRuntimeTypeConverter<ChartJsAxisTick>)
     }
 )]
 
@@ -57,7 +56,6 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(AddDataObject))]
 [JsonSerializable(typeof(SetDataObject))]
 [JsonSerializable(typeof(CartesianAxisTick))]
-[JsonSerializable(typeof(ChartJsAxisBorder))]
 [JsonSerializable(typeof(ChartJsFunction))]
 
 // Datasets
@@ -119,31 +117,4 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(double))]
 [JsonSerializable(typeof(decimal))]
 
-// preperation for AOT friendly version
-internal sealed partial class ChartJsJsonContext : JsonSerializerContext
-{
-    public static JsonSerializerOptions CreateDefaultOptions()
-    {
-        return new()
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters =
-                    {
-                        new JsonStringEnumConverter<ChartType>(),
-                        new JsonStringEnumConverter<ChartJsEventType>(),
-                        new JsonStringEnumConverter<ChartJsEventSource>(),
-                        new IndexableOptionStringConverter(),
-                        new IndexableOptionDoubleConverter(),
-                        new IndexableOptionIntConverter(),
-                        new IndexableOptionBoolConverter(),
-                        new IndexableOptionObjectConverter(),
-                        new IndexableOptionFontConverter(),
-                        new PaddingJsonConverter(),
-                        new ChartJsDatasetJsonConverter(),
-                        new ChartJsAxisJsonConverter(),
-                        new ChartJsAxisTickJsonConverter(),
-                    }
-        };
-    }
-}
+internal sealed partial class ChartJsJsonContext : JsonSerializerContext;

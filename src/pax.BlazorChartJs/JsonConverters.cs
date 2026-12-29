@@ -4,128 +4,102 @@ using System.Text.Json.Serialization;
 
 namespace pax.BlazorChartJs;
 
-internal sealed class IndexableOptionStringConverter : JsonConverter<IndexableOption<string>?>
+internal abstract class IndexableOptionConverter<T> : JsonConverter<IndexableOption<T>>
 {
-    public override IndexableOption<string>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
+    public override IndexableOption<T>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => throw new NotSupportedException("Chart configuration serialization is write-only.");
 
-    public override void Write(Utf8JsonWriter writer, IndexableOption<string>? value, JsonSerializerOptions options)
+    public override void Write(Utf8JsonWriter writer, IndexableOption<T> value, JsonSerializerOptions options)
     {
-        if (value == null)
+        switch (value.Kind)
         {
-            return;
+            case IndexableOptionKind.SingleValue:
+                WriteSingle(writer, value.SingleValue ?? throw new InvalidOperationException("Single value is null."), options);
+                break;
+            case IndexableOptionKind.Indexed:
+                var values = value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null.");
+                JsonSerializer.Serialize(writer, values, options.GetTypeInfo(typeof(IList<T>)));
+                break;
+            case IndexableOptionKind.Function:
+                ChartJsSerializer.WriteFunction(writer, value.FunctionValue);
+                break;
+            default:
+                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
         }
-
-        IndexableOptionJsonWriter.WriteString(writer, value, options);
     }
+
+    protected abstract void WriteSingle(Utf8JsonWriter writer, T value, JsonSerializerOptions options);
 }
 
-internal sealed class IndexableOptionDoubleConverter : JsonConverter<IndexableOption<double>?>
+internal sealed class IndexableOptionStringConverter : IndexableOptionConverter<string>
 {
-    public override IndexableOption<double>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, IndexableOption<double>? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-
-        IndexableOptionJsonWriter.WriteDouble(writer, value, options);
-    }
+    protected override void WriteSingle(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+        => writer.WriteStringValue(value);
 }
 
-internal sealed class IndexableOptionIntConverter : JsonConverter<IndexableOption<int>?>
+internal sealed class IndexableOptionDoubleConverter : IndexableOptionConverter<double>
 {
-    public override IndexableOption<int>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, IndexableOption<int>? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-
-        IndexableOptionJsonWriter.WriteInt(writer, value, options);
-    }
+    protected override void WriteSingle(Utf8JsonWriter writer, double value, JsonSerializerOptions options)
+        => writer.WriteNumberValue(value);
 }
 
-internal sealed class IndexableOptionBoolConverter : JsonConverter<IndexableOption<bool>?>
+internal sealed class IndexableOptionIntConverter : IndexableOptionConverter<int>
 {
-    public override IndexableOption<bool>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, IndexableOption<bool>? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-
-        IndexableOptionJsonWriter.WriteBool(writer, value, options);
-    }
+    protected override void WriteSingle(Utf8JsonWriter writer, int value, JsonSerializerOptions options)
+        => writer.WriteNumberValue(value);
 }
 
-internal sealed class IndexableOptionFontConverter : JsonConverter<IndexableOption<Font>?>
+internal sealed class IndexableOptionBoolConverter : IndexableOptionConverter<bool>
 {
-    public override IndexableOption<Font>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
+    protected override void WriteSingle(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+        => writer.WriteBooleanValue(value);
+}
 
-    public override void Write(Utf8JsonWriter writer, IndexableOption<Font>? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
+internal sealed class IndexableOptionFontConverter : IndexableOptionConverter<Font>
+{
+    protected override void WriteSingle(Utf8JsonWriter writer, Font value, JsonSerializerOptions options)
+        => JsonSerializer.Serialize(writer, value, options.GetTypeInfo(typeof(Font)));
+}
 
-        IndexableOptionJsonWriter.WriteFont(writer, value, options);
-    }
+internal sealed class IndexableOptionObjectConverter : IndexableOptionConverter<object>
+{
+    protected override void WriteSingle(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
+        => JsonSerializer.Serialize(writer, value, options.GetTypeInfo(value.GetType()));
 }
 
 internal sealed class StringOrDoubleValueConverter : JsonConverter<StringOrDoubleValue>
 {
     public override StringOrDoubleValue? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException("Chart configuration serialization is write-only.");
     }
 
-    public override void Write(Utf8JsonWriter writer, StringOrDoubleValue? value, JsonSerializerOptions options)
+    public override void Write(Utf8JsonWriter writer, StringOrDoubleValue value, JsonSerializerOptions options)
     {
-        if (value == null)
+        if (value.StringValue is string text)
         {
-            return;
+            writer.WriteStringValue(text);
         }
-        writer.WriteRawValue(JsonSerializer.Serialize<object>(value.GetJsonObject()), true);
+        else if (value.DoubleValue is double number)
+        {
+            writer.WriteNumberValue(number);
+        }
+        else
+        {
+            throw new JsonException("Missing string or numeric value.");
+        }
     }
-
 }
 
 internal sealed class PaddingJsonConverter : JsonConverter<Padding>
 {
     public override Padding? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException("Chart configuration serialization is write-only.");
     }
 
-    public override void Write(Utf8JsonWriter writer, Padding? value, JsonSerializerOptions options)
+    public override void Write(Utf8JsonWriter writer, Padding value, JsonSerializerOptions options)
     {
-        if (value == null)
-        {
-            return;
-        }
-
         switch (value.Kind)
         {
             case PaddingKind.Number:
@@ -133,7 +107,7 @@ internal sealed class PaddingJsonConverter : JsonConverter<Padding>
                 break;
 
             case PaddingKind.Function:
-                WriteFunction(writer, value.FunctionValue);
+                ChartJsSerializer.WriteFunction(writer, value.FunctionValue);
                 break;
 
             case PaddingKind.Object:
@@ -143,14 +117,6 @@ internal sealed class PaddingJsonConverter : JsonConverter<Padding>
             default:
                 throw new InvalidOperationException($"Unsupported {nameof(PaddingKind)}: {value.Kind}.");
         }
-    }
-
-    private static void WriteFunction(Utf8JsonWriter writer, ChartJsFunction? value)
-    {
-        var function = value ?? throw new InvalidOperationException("Function padding value is null.");
-        writer.WriteStartObject();
-        writer.WriteString("__chartJsFunction", function.Name);
-        writer.WriteEndObject();
     }
 
     private static void WriteObject(Utf8JsonWriter writer, Padding value)
@@ -175,266 +141,13 @@ internal sealed class PaddingJsonConverter : JsonConverter<Padding>
     }
 }
 
-internal sealed class IndexableOptionObjectConverter : JsonConverter<IndexableOption<object>?>
+internal sealed class ChartJsRuntimeTypeConverter<T> : JsonConverter<T> where T : class
 {
-    public override IndexableOption<object>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
+    private static readonly JsonSerializerOptions WriteOptions = ChartJsSerializer.CreateOptions(typeof(T));
 
-    public override void Write(Utf8JsonWriter writer, IndexableOption<object>? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
+    public override T? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        => throw new NotSupportedException("Chart configuration serialization is write-only.");
 
-        IndexableOptionJsonWriter.WriteObject(writer, value, options);
-    }
-}
-
-internal static class IndexableOptionJsonWriter
-{
-    public static void WriteString(Utf8JsonWriter writer, IndexableOption<string> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-                writer.WriteStringValue(value.SingleValue ?? throw new InvalidOperationException("Single value is null."));
-                break;
-
-            case IndexableOptionKind.Indexed:
-                JsonSerializer.Serialize(writer, value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null."), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    public static void WriteDouble(Utf8JsonWriter writer, IndexableOption<double> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-                writer.WriteNumberValue(value.SingleValue);
-                break;
-
-            case IndexableOptionKind.Indexed:
-                JsonSerializer.Serialize(writer, value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null."), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    public static void WriteInt(Utf8JsonWriter writer, IndexableOption<int> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-                writer.WriteNumberValue(value.SingleValue);
-                break;
-
-            case IndexableOptionKind.Indexed:
-                JsonSerializer.Serialize(writer, value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null."), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    public static void WriteBool(Utf8JsonWriter writer, IndexableOption<bool> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-                writer.WriteBooleanValue(value.SingleValue);
-                break;
-
-            case IndexableOptionKind.Indexed:
-                JsonSerializer.Serialize(writer, value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null."), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    public static void WriteObject(Utf8JsonWriter writer, IndexableOption<object> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-            case IndexableOptionKind.Indexed:
-                var jsonObject = value.GetJsonObject();
-                JsonSerializer.Serialize(writer, jsonObject, jsonObject.GetType(), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    public static void WriteFont(Utf8JsonWriter writer, IndexableOption<Font> value, JsonSerializerOptions options)
-    {
-        switch (value.Kind)
-        {
-            case IndexableOptionKind.SingleValue:
-                JsonSerializer.Serialize(writer, value.SingleValue ?? throw new InvalidOperationException("Single value is null."), options);
-                break;
-
-            case IndexableOptionKind.Indexed:
-                JsonSerializer.Serialize(writer, value.IndexedValues ?? throw new InvalidOperationException("Indexed values are null."), options);
-                break;
-
-            case IndexableOptionKind.Function:
-                WriteFunction(writer, value.FunctionValue);
-                break;
-
-            default:
-                throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {value.Kind}.");
-        }
-    }
-
-    private static void WriteFunction(Utf8JsonWriter writer, ChartJsFunction? value)
-    {
-        var function = value ?? throw new InvalidOperationException("Function value is null.");
-        writer.WriteStartObject();
-        writer.WriteString("__chartJsFunction", function.Name);
-        writer.WriteEndObject();
-    }
-}
-
-internal sealed class ChartJsDatasetJsonConverter : JsonConverter<ChartJsDataset?>
-{
-    private static readonly JsonSerializerOptions writeOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters =
-                {
-                    new JsonStringEnumConverter<ChartType>(),
-                    new JsonStringEnumConverter<ChartJsEventType>(),
-                    new JsonStringEnumConverter<ChartJsEventSource>(),
-                    new IndexableOptionStringConverter(),
-                    new IndexableOptionDoubleConverter(),
-                    new IndexableOptionIntConverter(),
-                    new IndexableOptionBoolConverter(),
-                    new IndexableOptionObjectConverter(),
-                    new IndexableOptionFontConverter(),
-                    new PaddingJsonConverter(),
-                    new StringOrDoubleValueConverter()
-                }
-    };
-
-    public override ChartJsDataset? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, ChartJsDataset? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-        writer.WriteRawValue(JsonSerializer.Serialize<object>(value, writeOptions), true);
-    }
-}
-
-
-internal sealed class ChartJsAxisJsonConverter : JsonConverter<ChartJsAxis?>
-{
-    private static readonly JsonSerializerOptions writeOptoins = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters =
-                {
-                    new JsonStringEnumConverter(),
-                    new IndexableOptionStringConverter(),
-                    new IndexableOptionDoubleConverter(),
-                    new IndexableOptionIntConverter(),
-                    new IndexableOptionBoolConverter(),
-                    new IndexableOptionObjectConverter(),
-                    new IndexableOptionFontConverter(),
-                    new PaddingJsonConverter(),
-                    new ChartJsAxisTickJsonConverter(),
-                    new StringOrDoubleValueConverter()
-                }
-    };
-
-    public override ChartJsAxis? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, ChartJsAxis? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-        writer.WriteRawValue(JsonSerializer.Serialize<object>(value, writeOptoins), true);
-    }
-}
-
-internal sealed class ChartJsAxisTickJsonConverter : JsonConverter<ChartJsAxisTick?>
-{
-    private static readonly JsonSerializerOptions writeOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters =
-                {
-                    new JsonStringEnumConverter(),
-                    new IndexableOptionStringConverter(),
-                    new IndexableOptionDoubleConverter(),
-                    new IndexableOptionIntConverter(),
-                    new IndexableOptionBoolConverter(),
-                    new IndexableOptionObjectConverter(),
-                    new IndexableOptionFontConverter(),
-                    new PaddingJsonConverter()
-                }
-    };
-
-    public override ChartJsAxisTick? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-    {
-        throw new NotImplementedException();
-    }
-
-    public override void Write(Utf8JsonWriter writer, ChartJsAxisTick? value, JsonSerializerOptions options)
-    {
-        if (value == null)
-        {
-            return;
-        }
-        writer.WriteRawValue(JsonSerializer.Serialize<object>(value, writeOptions), true);
-    }
+    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        => JsonSerializer.Serialize(writer, value, WriteOptions.GetTypeInfo(value.GetType()));
 }
