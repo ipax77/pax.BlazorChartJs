@@ -1,0 +1,50 @@
+/* _content/pax.BlazorChartJs/HtmlLegend.razor.rz.scp.css */
+.pax-legend[b-27ee20siyi] {
+    display: flex;
+    gap: var(--pax-legend-gap, .25rem);
+}
+
+.vertical[b-27ee20siyi] {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.horizontal[b-27ee20siyi] {
+    flex-wrap: wrap;
+}
+
+.pax-legend-item[b-27ee20siyi] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pax-legend-item-gap, .5rem);
+    padding: var(--pax-legend-item-padding, .375rem .625rem);
+    border: 1px solid transparent;
+    border-radius: .375rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pax-legend-item[aria-pressed="false"][b-27ee20siyi] {
+    text-decoration: line-through;
+    opacity: .7;
+}
+
+.pax-legend-item.highlighted[b-27ee20siyi] {
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pax-legend-item:focus-visible[b-27ee20siyi] {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+.pax-legend-swatch[b-27ee20siyi] {
+    flex: none;
+    width: var(--pax-legend-swatch-width, 1.5rem);
+    height: var(--pax-legend-swatch-height, .875rem);
+    border: 2px solid;
+    border-radius: .2rem;
+}
