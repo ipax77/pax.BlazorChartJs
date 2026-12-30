@@ -197,7 +197,7 @@ Give each dataset a unique, stable `Id`. In the [bubble sample](https://github.c
 
 Use this with a mounted chart whose config contains a dataset with `Id = "north"`. `DatasetId` and `DataCount` are nullable. The count is the number of entries in the dataset's data array, including hidden points. Default slice items have neither field.
 
-Pointer hover, keyboard focus and external requests are tracked separately. The latest input takes precedence. Clearing an external request restores the remaining hover or focus. Missing or filtered IDs clear the external request. Hidden datasets stay hidden. Programmatic calls work with `HighlightOnHover="false"` and do not fire pointer callbacks. When every bound legend sets `HighlightFromChart="false"`, canvas hover changes stay in JavaScript. Dataset updates still reach the legends.
+Pointer hover, keyboard focus and external requests are tracked separately. The latest input takes precedence. Clicking with a pointer leaves the button focused for tabbing, but moving away clears its hover highlight. Clearing an external request restores the remaining hover or focus. Missing or filtered IDs clear the external request. Hidden datasets stay hidden. Programmatic calls work with `HighlightOnHover="false"` and do not fire pointer callbacks. When every bound legend sets `HighlightFromChart="false"`, canvas hover changes stay in JavaScript. Dataset updates still reach the legends.
 
 Set these CSS custom properties on a wrapper or on the legend's `Class` to adjust the default styles.
 

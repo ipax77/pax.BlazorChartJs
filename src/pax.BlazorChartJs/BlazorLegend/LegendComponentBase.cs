@@ -114,6 +114,13 @@ public class LegendComponentBase : ComponentBase, IAsyncDisposable
     public virtual async Task HandleLegendItemClick(MouseEventArgs e, ChartJsLegendItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
+        // A pointer click focuses the button before click fires. Keep native focus for
+        // tabbing, but let pointer leave clear the highlight. Keyboard clicks have detail 0.
+        if (e is { Detail: > 0 })
+        {
+            await HandleLegendFocusAsync(item, false).ConfigureAwait(true);
+        }
+
         if (Chart is { } chart && ToggleOnClick)
         {
             await chart.LegendInteractionAsync(item.Key, "click").ConfigureAwait(true);

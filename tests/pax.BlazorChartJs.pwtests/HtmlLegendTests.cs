@@ -30,10 +30,22 @@ public class HtmlLegendTests : ChartPageTest
 
         await legend.GetByText("Green", new() { Exact = true }).HoverAsync();
         await WaitForPieHighlightAsync(canvasId, 3);
+        // A final-state assertion alone misses Blue briefly reappearing between two hovers.
+        await Page.EvaluateAsync("""
+            id => {
+                const chart = Chart.getChart(id);
+                const setActive = chart.setActiveElements.bind(chart);
+                window.blueReactivated = false;
+                chart.setActiveElements = elements => {
+                    if (elements.some(e => e.index === 1)) window.blueReactivated = true;
+                    setActive(elements);
+                };
+            }
+            """, canvasId);
+        await legend.GetByText("Yellow", new() { Exact = true }).HoverAsync();
+        await WaitForPieHighlightAsync(canvasId, 2);
+        Assert.That(await Page.EvaluateAsync<bool>("() => window.blueReactivated"), Is.False);
         await Page.Mouse.MoveAsync(0, 0);
-        // Blue still has focus after the click. Removing pointer hover restores it.
-        await WaitForPieHighlightAsync(canvasId, 1);
-        await legend.GetByRole(AriaRole.Button, new() { Name = "Blue" }).BlurAsync();
         await WaitForPieHighlightAsync(canvasId, null);
     }
 
@@ -166,7 +178,20 @@ public class HtmlLegendTests : ChartPageTest
             """, new { id, datasetId, count });
 
         await Expect(buttons.Last).ToContainTextAsync("2");
-        await buttons.First.FocusAsync();
+        await buttons.First.ClickAsync();
+        await Expect(buttons.First).ToHaveAttributeAsync("aria-pressed", "false");
+        await buttons.First.ClickAsync();
+        await Expect(buttons.First).ToHaveAttributeAsync("aria-pressed", "true");
+        await WaitForActive("north", 3);
+        await buttons.Last.HoverAsync();
+        await WaitForActive("south", 2);
+        await Page.Mouse.MoveAsync(0, 0);
+        await WaitForActive("", 0);
+        await Expect(buttons.First).Not.ToHaveClassAsync(highlighted);
+
+        // Keyboard navigation still makes focus a persistent highlight source.
+        await buttons.First.PressAsync("Tab");
+        await buttons.Last.PressAsync("Shift+Tab");
         await WaitForActive("north", 3);
         await buttons.Last.HoverAsync();
         await WaitForActive("south", 2);
