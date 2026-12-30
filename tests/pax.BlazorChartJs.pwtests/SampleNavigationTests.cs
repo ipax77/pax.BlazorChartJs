@@ -69,13 +69,50 @@ public class SampleNavigationTests : ChartPageTest
         await Expect(Page.Locator("[data-chartjs-sample='linear-gradient'] canvas")).ToBeVisibleAsync();
     }
 
-    [Test]
-    public async Task CustomPluginCreatesTheFirstChartWithItsBoxAnnotation()
+    [TestCase("linechart")]
+    [TestCase("preloadpluginchart")]
+    public async Task CustomPluginRegistersBeforeFirstDrawAndUnregistersOnNavigation(string otherSample)
     {
         await OpenAsync("custompluginchart");
         var id = await WaitForChartAsync(Page.Locator("main canvas"));
         // A fresh page assigns ID 0 to its first chart. A replacement would have a new ID.
         Assert.That(await Page.EvaluateAsync<int>("id => Chart.getChart(id).id", id), Is.Zero);
+        await AssertBoxAnnotationAsync(id);
+        await using var registry = await Page.EvaluateHandleAsync("() => Chart.registry");
+
+        await Button("Library Demos").ClickAsync();
+        await Page.Locator($"#library-menu a[href='{otherSample}']").ClickAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", otherSample);
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        Assert.That(await Page.EvaluateAsync<bool>("original => Chart.registry === original", registry), Is.True);
+        Assert.That(await Page.EvaluateAsync<bool>("() => Boolean(Chart.registry.plugins.get('annotation'))"), Is.False);
+
+        await Page.GoBackAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "custompluginchart");
+        await AssertBoxAnnotationAsync(await WaitForChartAsync(Page.Locator("main canvas")));
+        await Expect(Page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
+    }
+
+    [Test]
+    public async Task CustomPluginPreservesAnExistingRegistration()
+    {
+        await OpenAsync("linechart");
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        await Page.EvaluateAsync("async () => { await import('./_content/pax.BlazorChartJs.samplelib/chartjs-plugin-annotation.min.js'); }");
+
+        await Button("Library Demos").ClickAsync();
+        await Page.Locator("#library-menu a[href='custompluginchart']").ClickAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "custompluginchart");
+        await AssertBoxAnnotationAsync(await WaitForChartAsync(Page.Locator("main canvas")));
+
+        await Page.GoBackAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "linechart");
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        Assert.That(await Page.EvaluateAsync<bool>("() => Chart.registry.plugins.get('annotation') === globalThis['chartjs-plugin-annotation']"), Is.True);
+    }
+
+    private async Task AssertBoxAnnotationAsync(string id)
+    {
         var boxes = await Page.EvaluateAsync<string[]>(
             """
             id => {

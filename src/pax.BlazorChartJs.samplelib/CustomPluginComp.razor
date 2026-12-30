@@ -1,6 +1,7 @@
 ﻿@using Microsoft.Extensions.Options
 @using Microsoft.JSInterop
 @using pax.BlazorChartJs
+@implements IAsyncDisposable
 
 @inject IJSRuntime JSRuntime
 @inject IOptions<ChartJsSetupOptions> SetupOptions
@@ -8,14 +9,15 @@
 <h3>Custom plugin <a href="https://github.com/chartjs/chartjs-plugin-annotation">chartjs-plugin-annotation</a></h3>
 
 <div class="chart-container w-75">
-    @if (pluginRegistered)
+    @if (pluginModule is not null)
     {
         <ChartComponent ChartJsConfig="chartConfig" />
     }
 </div>
 
 @code {
-    private bool pluginRegistered;
+    private IJSObjectReference? pluginModule;
+    private bool disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -24,11 +26,60 @@
             return;
         }
 
-        // The bundled annotation plugin registers itself with Chart.js on import.
         await JSRuntime.InvokeVoidAsync("import", SetupOptions.Value.ChartJsLocation);
-        await JSRuntime.InvokeVoidAsync("import", "./_content/pax.BlazorChartJs.samplelib/chartjs-plugin-annotation.min.js");
-        pluginRegistered = true;
+        if (disposed)
+        {
+            return;
+        }
+
+        var module = await JSRuntime.InvokeAsync<IJSObjectReference>(
+            "import", "./_content/pax.BlazorChartJs.samplelib/customPlugin.js");
+        try
+        {
+            await module.InvokeVoidAsync("registerAnnotationPlugin");
+        }
+        catch
+        {
+            await module.DisposeAsync();
+            throw;
+        }
+
+        // Navigation can dispose this component while the plugin is loading.
+        if (disposed)
+        {
+            await UnregisterAsync(module);
+            return;
+        }
+
+        pluginModule = module;
         StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        if (pluginModule is { } module)
+        {
+            pluginModule = null;
+            await UnregisterAsync(module);
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    private static async ValueTask UnregisterAsync(IJSObjectReference module)
+    {
+        try
+        {
+            await using (module)
+            {
+                await module.InvokeVoidAsync("unregisterAnnotationPlugin");
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is no longer reachable.
+        }
     }
 
     private readonly CustomChartJsConfig chartConfig = new()
