@@ -6,6 +6,9 @@ namespace PlaywrightTests;
 [TestFixture]
 public class SampleNavigationTests : ChartPageTest
 {
+    private const int LibraryDemoCount = 23;
+    private const int ChartJsSampleCount = 75;
+
     private ILocator Button(string name) => Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
     private ILocator Current => Page.Locator("nav[aria-label='Related examples'] [aria-current='page']");
 
@@ -28,7 +31,8 @@ public class SampleNavigationTests : ChartPageTest
             new { id, initial });
 
         await Expect(Page.Locator("#samples a")).ToHaveCountAsync(14);
-        await Expect(Page.Locator("#library a")).ToHaveCountAsync(22);
+        await Expect(Page.Locator("#library a")).ToHaveCountAsync(LibraryDemoCount);
+        await Expect(Page.Locator("#library a[href='htmllegendbubblechart']")).ToBeVisibleAsync();
         await Button("Chart.js Samples").ClickAsync();
         await Expect(Page.Locator("#chart-menu a")).ToHaveCountAsync(14);
         await Page.Locator("#chart-menu").GetByRole(AriaRole.Link, new() { Name = "Bar Charts" }).ClickAsync();
@@ -52,7 +56,7 @@ public class SampleNavigationTests : ChartPageTest
         var dialog = Page.GetByRole(AriaRole.Dialog);
         var input = dialog.GetByRole(AriaRole.Searchbox);
         await Expect(input).ToBeFocusedAsync();
-        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(97);
+        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(ChartJsSampleCount + LibraryDemoCount);
         await input.FillAsync("nonexistent sample");
         await Expect(dialog.GetByRole(AriaRole.Status)).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
@@ -158,7 +162,7 @@ public class SampleNavigationTests : ChartPageTest
         await OpenAsync("multiplecharts");
         var library = Button("Library Demos");
         await library.ClickAsync();
-        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(22);
+        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(LibraryDemoCount);
         await Page.Keyboard.PressAsync("Tab");
         await Page.Keyboard.PressAsync("Escape");
         await Expect(library).ToBeFocusedAsync();

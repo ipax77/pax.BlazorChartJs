@@ -7,6 +7,22 @@ namespace PlaywrightTests;
 public class ChartEventsTests : ChartPageTest
 {
     [Test]
+    public async Task ReimportingInteropUsesTheRunningChartsCallbackRegistry()
+    {
+        await OpenEventsChartAsync();
+        var sameRegistry = await Page.EvaluateAsync<bool>(
+            """
+            async () => {
+                const interop = window.ChartJsInterop;
+                await window.importChartJsInterop();
+                return interop === window.ChartJsInterop;
+            }
+            """);
+
+        Assert.That(sameRegistry, Is.True, "The advertised version must match the module URL imported by Blazor.");
+    }
+
+    [Test]
     public async Task ResizeEventIncludesViewportDimensionsTest()
     {
         await Page.SetViewportSizeAsync(1280, 900);
