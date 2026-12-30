@@ -1,14 +1,11 @@
-﻿@page "/htmllegendchart"
+@page "/htmllegendchart"
 @using static pax.BlazorChartJs.samplelib.SourceCodeComponent
 
 <PageTitle>Html Legend Chart</PageTitle>
 
 <pax.BlazorChartJs.samplelib.HtmlLegendChartComp />
 
-@* <pax.BlazorChartJs.samplelib.SourceCodeComponent Options="options" /> *@
-
-<h3>Html Legend</h3>
-<pax.BlazorChartJs.samplelib.SourceCodeComponent Options="legendOptions" />
+<pax.BlazorChartJs.samplelib.SourceCodeComponent Options="options" />
 
 @code {
     SourceCodeOptions options = new()
@@ -19,9 +16,4 @@
             CsUrl = "https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor.cs"
         };
 
-    SourceCodeOptions legendOptions = new()
-        {
-            RawRazorUrl = "https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/LegendComponent.razor",
-            RazorUrl = "https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/LegendComponent.razor"
-        };
 }

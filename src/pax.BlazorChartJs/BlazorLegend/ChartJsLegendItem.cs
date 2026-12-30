@@ -2,6 +2,11 @@
 
 public record ChartJsLegendItem
 {
+    /// <summary>Stable identity for the rendered button and Chart.js interaction target.</summary>
+    public string Key { get; init; } = String.Empty;
+    public bool HasDatasetIndex { get; init; }
+    public bool HasIndex { get; init; }
+    public double? BorderRadiusPixels { get; init; }
     public string? Text { get; init; }
     public string? FillStyle { get; init; }
     public string? FontColor { get; init; }

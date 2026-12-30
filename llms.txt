@@ -12,6 +12,8 @@ Use the consumer guide when integrating the NuGet package. Check the installed v
 
 ## Examples and reference
 
+- [HTML legends (unreleased)](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md#html-legends-unreleased) covers shared config, templates, keyboard controls and callbacks.
+
 - [Minimal working component](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/ReadmeChartComp.razor): Chart initialization and targeted value updates.
 - [Error boundary example](https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/ErrorHandlingChartComp.razor): Initialization/update failures and recovery.
 - [C# config source](https://github.com/ipax77/pax.BlazorChartJs/tree/main/src/pax.BlazorChartJs/ChartJsConfig): Exact update signatures and semantics.

@@ -241,6 +241,23 @@ Several chart events are available. By default only the init event is emitted; e
 - complete
 - resize
 
+## HTML legends (unreleased)
+
+Pass the same config instance to the chart and its legend. Set `Options.Plugins.Legend.Display = false` in the config to hide the canvas legend. Keep the Chart.js legend plugin enabled so it can build the labels.
+
+```razor
+@using pax.BlazorChartJs
+
+<HtmlLegend ChartJsConfig="chartJsConfig" AriaLabel="Teams" />
+<div style="position: relative; max-width: 720px">
+    <ChartComponent ChartJsConfig="chartJsConfig" />
+</div>
+```
+
+The legend follows chart updates, including filtered, sorted and reversed labels. Hover or focus a button to highlight its dataset or slice. Press Enter or Space to toggle visibility. Hovering the chart highlights the corresponding button.
+
+The [line sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor) demonstrates callbacks and custom click behavior. The [pie sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor) uses a horizontal layout with an `ItemTemplate`. See the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md#html-legends-unreleased) for interaction options and migration from `LegendComponentBase`.
+
 ## Supported Plugins
 
 - [chartjs-plugin-datalabels](https://github.com/chartjs/chartjs-plugin-datalabels)
@@ -287,6 +304,8 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 ## Changelog
 
 ### Unreleased
+
+- Added `HtmlLegend` with automatic synchronization, keyboard controls, templates and two-way highlighting. Existing `LegendComponentBase` subclasses can use the same synchronization.
 
 - Built-in chart configurations and updates use source-generated JSON metadata. Custom configurations, derived datasets and anonymous data points continue to use reflection when enabled.
 - Chart configs and dataset updates now use compact JSON and avoid intermediate strings for datasets, axes and ticks.

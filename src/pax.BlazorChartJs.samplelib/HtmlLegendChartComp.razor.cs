@@ -4,9 +4,11 @@ namespace pax.BlazorChartJs.samplelib;
 
 public partial class HtmlLegendChartComp : ComponentBase
 {
-    ChartComponent? chartComponent;
-    ChartJsConfig chartJsConfig = null!;
-    LegendComponent? legendComponent;
+    private bool showLegend = true;
+    private ChartJsConfig chartJsConfig = null!;
+    private bool toggleOnClick = true;
+    private string? lastClicked;
+    private string? hoveredTeam;
 
     protected override void OnInitialized()
     {
@@ -27,10 +29,10 @@ public partial class HtmlLegendChartComp : ComponentBase
                         BorderColor = "blue",
                         BorderWidth = 5,
                         PointRadius = 6,
-                        PointBorderWidth = 6,
+                        PointBorderWidth = 3,
                         PointHitRadius = 6,
-                        PointHoverRadius = 10,
-                        PointHoverBorderWidth = 10,
+                        PointHoverRadius = 8,
+                        PointHoverBorderWidth = 4,
                     },
                     new LineDataset()
                     {
@@ -40,58 +42,27 @@ public partial class HtmlLegendChartComp : ComponentBase
                         BorderColor = "green",
                         BorderWidth = 5,
                         PointRadius = 6,
-                        PointBorderWidth = 6,
+                        PointBorderWidth = 3,
                         PointHitRadius = 6,
-                        PointHoverRadius = 10,
-                        PointHoverBorderWidth = 10,
+                        PointHoverRadius = 8,
+                        PointHoverBorderWidth = 4,
                     }
                 ]
             },
             Options = new ChartJsOptions()
             {
                 Responsive = true,
-                OnHoverEvent = true,
                 Plugins = new Plugins()
                 {
-                    ArbitraryLines = [],
                     Legend = new Legend()
                     {
                         Display = false
                     }
-                },
-                Animation = new Animation()
-                {
-                    OnCompleteEvent = true,
                 }
             }
         };
 
         base.OnInitialized();
-    }
-
-    private async Task ChartEventTriggered(ChartJsEvent chartJsEvent)
-    {
-        if (chartJsEvent is ChartJsInitEvent)
-        {
-            await InvokeAsync(StateHasChanged).ConfigureAwait(false);
-            await UpdateLegend().ConfigureAwait(false);
-        }
-        else if (chartJsEvent is ChartJsAnimationCompleteEvent)
-        {
-            // await UpdateLegend().ConfigureAwait(false);
-        }
-        else if (chartJsEvent is ChartJsLabelHoverEvent labelHoverEvent)
-        {
-            legendComponent?.HighlightDataset(labelHoverEvent.DatasetIndex);
-        }
-    }
-
-    public async Task UpdateLegend()
-    {
-        if (legendComponent != null)
-        {
-            await legendComponent.UpdateLegend().ConfigureAwait(false);
-        }
     }
 
     private void Randomize()
@@ -109,27 +80,24 @@ public partial class HtmlLegendChartComp : ComponentBase
         chartJsConfig.SetData(chartData);
     }
 
-    private async Task AddDataset()
+    private void AddDataset()
     {
         var dataset = ChartUtils.GetRandomDataset(chartJsConfig.Type == null ? ChartType.bar : chartJsConfig.Type.Value, chartJsConfig.Data.Datasets.Count + 1, chartJsConfig.Data.Labels.Count);
         if (dataset is LineDataset lineDataset)
         {
             lineDataset.BorderWidth = 3;
             lineDataset.PointHitRadius = 6;
-            lineDataset.PointHitRadius = 6;
-            lineDataset.PointHoverRadius = 10;
-            lineDataset.PointHoverBorderWidth = 10;
+            lineDataset.PointHoverRadius = 8;
+            lineDataset.PointHoverBorderWidth = 4;
         }
         chartJsConfig.AddDataset(dataset);
-        await UpdateLegend().ConfigureAwait(false);
     }
 
-    private async Task RemoveLastDataset()
+    private void RemoveLastDataset()
     {
         if (chartJsConfig.Data.Datasets.Count > 0)
         {
             chartJsConfig.RemoveDataset(chartJsConfig.Data.Datasets.Last());
-            await UpdateLegend().ConfigureAwait(false);
         }
     }
 }

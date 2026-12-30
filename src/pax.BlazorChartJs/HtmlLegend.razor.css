@@ -1,0 +1,48 @@
+.pax-legend {
+    display: flex;
+    gap: .25rem;
+}
+
+.vertical {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.horizontal {
+    flex-wrap: wrap;
+}
+
+.pax-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .375rem .625rem;
+    border: 1px solid transparent;
+    border-radius: .375rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pax-legend-item[aria-pressed="false"] {
+    text-decoration: line-through;
+    opacity: .7;
+}
+
+.pax-legend-item.highlighted {
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pax-legend-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+.pax-legend-swatch {
+    width: 1.5rem;
+    height: .875rem;
+    border: 2px solid;
+    border-radius: .2rem;
+}

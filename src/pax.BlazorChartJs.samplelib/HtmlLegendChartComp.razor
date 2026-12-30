@@ -1,25 +1,33 @@
 @using pax.BlazorChartJs
 
-<div class="btn-group">
-    <button type="button" class="btn btn-primary" @onclick="UpdateLegend">Update Legend</button>
-</div>
-<div class="btn-group">
-    <button type="button" class="btn btn-primary" @onclick="Randomize">Randomize</button>
-    <button type="button" class="btn btn-primary" @onclick="AddDataset">Add Dataset</button>
-    <button type="button" class="btn btn-primary" @onclick="RemoveLastDataset">Remove Dataset</button>
+<h3>HTML dataset legend</h3>
+<p>Hover or focus a team to highlight its points. Click a team to hide or show its line.</p>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <div class="btn-group">
+        <button type="button" class="btn btn-primary" @onclick="Randomize">Randomize</button>
+        <button type="button" class="btn btn-primary" @onclick="AddDataset">Add Dataset</button>
+        <button type="button" class="btn btn-primary" @onclick="RemoveLastDataset">Remove Dataset</button>
+    </div>
+    <label><input type="checkbox" @bind="showLegend" /> Show legend</label>
+    <label><input type="checkbox" @bind="toggleOnClick" /> Toggle visibility on click</label>
 </div>
 
-<div class="row">
-    <div class="col-auto">
-        <div class="mt-2 mb-2">
-            <LegendComponent @ref="legendComponent" ChartJsConfig="chartJsConfig" ChartComponent="chartComponent" />
+<div class="d-flex flex-column flex-md-row gap-3">
+    @if (showLegend)
+    {
+        <div class="flex-shrink-0">
+            <HtmlLegend ChartJsConfig="chartJsConfig" AriaLabel="Teams"
+                        ToggleOnClick="toggleOnClick"
+                        OnItemClick="item => lastClicked = item.Text"
+                        OnItemHover="item => hoveredTeam = item.Text"
+                        OnItemLeave="item => hoveredTeam = null" />
+        </div>
+    }
+    <div class="flex-grow-1" style="min-width: 0;">
+        <div class="border rounded position-relative" style="max-width: 960px; aspect-ratio: 2;">
+            <ChartComponent ChartJsConfig="chartJsConfig" />
         </div>
     </div>
-
-    <div class="col-auto">
-        <div class="border rounded border-secondary" style="width: clamp(600px, 55vw, 960px); max-width: 100%; aspect-ratio: 2; position: relative;">
-            <ChartComponent @ref="chartComponent" ChartJsConfig="chartJsConfig" OnEventTriggered="ChartEventTriggered" />
-        </div>
-    </div>
 </div>
-
+<p class="mt-2">Highlighted team: @(hoveredTeam ?? "—") · Last clicked: @(lastClicked ?? "—")</p>

@@ -123,6 +123,62 @@ Set `options.ChartJsCallbacksModuleLocation = "/chartJsCallbacks.js"` in `AddCha
 
 For C# notifications, use `OnEventTriggered` and enable the appropriate option flag, such as `config.Options.Plugins.Legend.OnClickEvent = true`. Only initialization notifications are enabled by default. See the [events sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventsComp.razor) and [callback sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventcallbackChartComp.razor).
 
+## HTML legends (unreleased)
+
+Check your installed version before using `HtmlLegend`. In an interactive component, share one config with the chart. Set `Legend.Display = false` to hide the canvas legend. Leave the Chart.js legend plugin enabled. Include the host's generated `{AssemblyName}.styles.css` for the default component styles.
+
+```razor
+@using pax.BlazorChartJs
+
+<div style="position: relative; width: min(100%, 560px); aspect-ratio: 1">
+    <ChartComponent ChartJsConfig="config" />
+</div>
+<HtmlLegend ChartJsConfig="config" Horizontal="true" AriaLabel="Pie slices">
+    <ItemTemplate Context="item">
+        <span aria-hidden="true" style="color: @item.StrokeStyle">●</span>
+        @item.Text
+    </ItemTemplate>
+</HtmlLegend>
+
+@code {
+    private readonly ChartJsConfig config = new()
+    {
+        Type = ChartType.pie,
+        Data = new ChartJsData
+        {
+            Labels = ["Red", "Blue"],
+            Datasets = [new PieDataset
+            {
+                Data = [12, 19],
+                BackgroundColor = new IndexableOption<string>(new List<string> { "pink", "lightblue" }),
+                BorderColor = new IndexableOption<string>(new List<string> { "crimson", "royalblue" }),
+                HoverOffset = new IndexableOption<double>(12)
+            }]
+        },
+        Options = new ChartJsOptions
+        {
+            Layout = new ChartJsLayout { Padding = 12 },
+            Plugins = new Plugins { Legend = new Legend { Display = false } }
+        }
+    };
+}
+```
+
+Omit `ItemTemplate` for the built-in swatch and label. Use text or other non-interactive content with an accessible name inside the template. The component supplies a button per item, an `aria-pressed` visibility state, and focus and keyboard handling. The default layout is vertical. `Horizontal="true"` wraps items into rows. `Class` adds CSS classes to the group.
+
+| Parameter | Default behavior |
+| --- | --- |
+| `ToggleOnClick` | `true` runs the configured Chart.js legend click handler, including custom handlers. |
+| `HighlightOnHover` | `true` activates a dataset or the corresponding visible slices on hover or focus and clears them on leave or blur. |
+| `HighlightFromChart` | `true` highlights the button for the first active chart element. This works independently of `OnHoverEvent`. |
+| `OnItemClick`, `OnItemHover`, `OnItemLeave` | Optional Blazor callbacks receive a `pax.BlazorChartJs.BlazorLegend.ChartJsLegendItem`. They also run when the corresponding default behavior is off. |
+
+Use `ToggleOnClick="false"` with `OnItemClick` to replace the click action. Similarly, disable `HighlightOnHover` to handle hover and leave yourself. With default actions enabled, Chart.js legend callbacks receive the processed item and a synthetic event with null native event and canvas coordinates. Avoid toggling visibility a second time in a Blazor callback.
+
+The processed legend follows Chart.js label generation, filtering, sorting and reversal. Check `HasDatasetIndex` and `HasIndex` before using `DatasetIndex` and `Index`. Zero is valid for both. Dataset targets take precedence for mixed custom items. Pie, doughnut and polar area defaults use data indices. `BorderRadiusPixels` carries a numeric radius. Canvas-only gradients, patterns and image point styles have no CSS string equivalent.
+
+**Migrating custom markup.** Existing subclasses of `LegendComponentBase` can keep their virtual handlers, `ChartComponent` parameter and `UpdateLegend()`. The shared config now handles initialization and updates automatically. Remove manual refreshes, call the base lifecycle methods if overridden, and use `IsHighlighted(item)` to reflect both hover directions. Keep `ChartJsInitEvent` for other code that needs a live chart.
+
 ## Errors and recovery
 
 Wrap a chart in `Microsoft.AspNetCore.Components.Web.ErrorBoundary`. On Server/Auto, put the boundary **inside the interactive subtree**; a boundary that only renders statically cannot handle interactive failures. Initial-render failures reach normal Blazor error handling. Config-driven update failures are forwarded through `DispatchExceptionAsync`, retaining the original exception. Without a boundary, normal unhandled-error behavior applies and a Server circuit can terminate.
@@ -148,7 +204,7 @@ Script-loading failures may require reloading the app after fixing the URL or ne
 | Minimal chart and updates | [ReadmeChartComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/ReadmeChartComp.razor), [Updating Charts](https://github.com/ipax77/pax.BlazorChartJs/wiki/Updating-Charts) |
 | Time axes and date adapter | [TimesChartComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/TimesChartComp.razor) |
 | Custom plugins | [CustomPluginComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/CustomPluginComp.razor) |
-| HTML legends | [HtmlLegendChartComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor) |
+| HTML legends | [HtmlLegendChartComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor), [Pie slice highlighting and visibility](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor) |
 | Tooltip callbacks | [TooltipCallbacksChartComp](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/TooltipCallbacksChartComp.razor) |
 | Binary and large-data updates | [Large Data Updates](https://github.com/ipax77/pax.BlazorChartJs/wiki/Large-Data-Updates) |
 | Error boundaries | [Live diagnostic sample](https://ipax77.github.io/pax.BlazorChartJs/chart-errors) |

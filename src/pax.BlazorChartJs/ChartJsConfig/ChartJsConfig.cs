@@ -28,6 +28,8 @@ public partial class ChartJsConfig
     public ChartJsData Data { get; set; } = new();
     public ChartJsOptions? Options { get; set; }
 
+    internal LegendBinding Legends { get; } = new();
+
     internal event EventHandler<DatasetsAddEventArgs>? DatasetsAdd;
 
     internal event EventHandler<DatasetsRemoveEventArgs>? DatasetsRemove;

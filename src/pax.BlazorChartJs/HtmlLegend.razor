@@ -1,0 +1,44 @@
+@using pax.BlazorChartJs.BlazorLegend
+@inherits LegendComponentBase
+
+<div role="group" aria-label="@AriaLabel" class="pax-legend @(Horizontal ? "horizontal" : "vertical") @Class">
+    @foreach (var item in LegendItems)
+    {
+        <button @key="item.Key" type="button"
+                class="pax-legend-item @(IsHighlighted(item) ? "highlighted" : null)"
+                aria-pressed="@(item.Hidden ? "false" : "true")"
+                aria-controls="@ChartJsConfig.ChartJsConfigGuid"
+                @onclick="e => HandleLegendItemClick(e, item)"
+                @onmouseenter="e => HandleLegendItemHover(e, item)"
+                @onmouseleave="e => HandleLegendItemLeave(e, item)"
+                @onfocus="() => HandleLegendItemHover(new MouseEventArgs(), item)"
+                @onblur="() => HandleLegendItemLeave(new MouseEventArgs(), item)">
+            @if (ItemTemplate != null)
+            {
+                @ItemTemplate(item)
+            }
+            else
+            {
+                <span aria-hidden="true" class="pax-legend-swatch"
+                      style="background-color: @item.FillStyle; border-color: @item.StrokeStyle;"></span>
+                <span>@item.Text</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>Content inside each legend button. Supply non-interactive markup.</summary>
+    [Parameter]
+    public RenderFragment<ChartJsLegendItem>? ItemTemplate { get; set; }
+
+    /// <summary>Lay items out in a wrapping row instead of a column.</summary>
+    [Parameter]
+    public bool Horizontal { get; set; }
+
+    [Parameter]
+    public string AriaLabel { get; set; } = "Chart legend";
+
+    [Parameter]
+    public string? Class { get; set; }
+}

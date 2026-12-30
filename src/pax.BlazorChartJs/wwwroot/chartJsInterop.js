@@ -139,7 +139,186 @@ function isChartJsFunctionMarker(value, path) {
 }
 
 // version.ts
-var chartJsInteropVersion = "0.9.3.1";
+var chartJsInteropVersion = "0.9.3.2";
+
+// htmlLegend.ts
+function stringStyle(value) {
+  return typeof value === "string" ? value : void 0;
+}
+function projectItems(chart) {
+  const keys = /* @__PURE__ */ new Map();
+  return (chart.legend?.legendItems ?? []).map((item) => {
+    const { datasetIndex, index, borderRadius } = item;
+    const id = datasetIndex == null ? "" : chart.data.datasets[datasetIndex]?.id ?? datasetIndex;
+    const target = JSON.stringify([id, index, datasetIndex == null && index == null ? item.text : null]);
+    const occurrence = keys.get(target) ?? 0;
+    keys.set(target, occurrence + 1);
+    return {
+      key: target + occurrence,
+      text: String(item.text ?? ""),
+      hasDatasetIndex: datasetIndex != null,
+      datasetIndex: datasetIndex ?? 0,
+      hasIndex: index != null,
+      index: index ?? 0,
+      hidden: !!item.hidden,
+      fillStyle: stringStyle(item.fillStyle),
+      strokeStyle: stringStyle(item.strokeStyle),
+      fontColor: stringStyle(item.fontColor),
+      pointStyle: stringStyle(item.pointStyle),
+      borderRadius: borderRadius == null ? void 0 : !!borderRadius,
+      borderRadiusPixels: typeof borderRadius === "number" ? borderRadius : void 0,
+      lineCap: item.lineCap,
+      lineDash: item.lineDash,
+      lineDashOffset: item.lineDashOffset ?? 0,
+      lineJoin: item.lineJoin,
+      lineWidth: item.lineWidth ?? 0,
+      rotation: item.rotation,
+      textAlign: item.textAlign
+    };
+  });
+}
+var subscriptions = /* @__PURE__ */ new WeakMap();
+async function publish(state, includeItems) {
+  const reference = chartJsInterop.dotnetRefs.get(state.id);
+  if (!reference) {
+    return;
+  }
+  await reference.invokeMethodAsync(
+    "ReceiveLegendAsync",
+    state.generation,
+    includeItems ? state.items : null,
+    state.chartKey
+  );
+}
+function reportFailure(chart, state, error) {
+  if (subscriptions.get(chart) === state) {
+    state.snapshot = "";
+    console.error("Could not deliver the HTML legend update", error);
+  }
+}
+function restoreHighlight(chart, state) {
+  const position = state.items.findIndex((item) => item.key === state.legendKey);
+  const target = chart.legend?.legendItems?.[position];
+  if (!target) {
+    state.legendKey = null;
+  }
+  highlight(chart, target);
+}
+function syncItems(chart, state) {
+  const items = projectItems(chart);
+  const snapshot = JSON.stringify(items);
+  state.items = items;
+  if (state.legendKey) {
+    restoreHighlight(chart, state);
+  }
+  if (snapshot === state.snapshot) {
+    return;
+  }
+  state.snapshot = snapshot;
+  if (state.chartKey && !items.some((item) => item.key === state.chartKey && !item.hidden)) {
+    state.chartKey = null;
+  }
+  return publish(state, true);
+}
+var htmlLegendPlugin = {
+  id: "paxHtmlLegend",
+  afterUpdate(chart) {
+    const state = subscriptions.get(chart);
+    if (state) {
+      void syncItems(chart, state)?.catch((error) => reportFailure(chart, state, error));
+    }
+  },
+  afterEvent(chart, args) {
+    const state = subscriptions.get(chart);
+    if (!state || args.replay) {
+      return;
+    }
+    const leaving = args.event.type === "mouseout";
+    if (leaving && state.legendKey) {
+      restoreHighlight(chart, state);
+      args.changed = true;
+    }
+    const active = leaving ? void 0 : chart.getActiveElements()[0];
+    const key = active ? state.items.find((item) => item.hasDatasetIndex ? item.datasetIndex === active.datasetIndex : item.hasIndex && item.index === active.index)?.key ?? null : null;
+    if (state.chartKey !== key) {
+      state.chartKey = key;
+      void publish(state, false).catch((error) => reportFailure(chart, state, error));
+    }
+  },
+  afterDestroy(chart) {
+    subscriptions.delete(chart);
+  }
+};
+async function watchLegend(chartId, generation, enabled) {
+  const chart = chartJsInterop.charts.get(chartId);
+  if (!chart) {
+    return;
+  }
+  const previous = subscriptions.get(chart);
+  if (!enabled) {
+    subscriptions.delete(chart);
+    if (previous?.legendKey) {
+      chart.setActiveElements([]);
+      chart.render();
+    }
+    return;
+  }
+  const state = {
+    id: chartId,
+    generation,
+    items: [],
+    snapshot: "",
+    chartKey: previous?.chartKey ?? null,
+    legendKey: previous?.legendKey ?? null
+  };
+  subscriptions.set(chart, state);
+  await syncItems(chart, state);
+}
+function highlight(chart, item) {
+  const elements = [];
+  if (item?.datasetIndex != null && chart.isDatasetVisible(item.datasetIndex)) {
+    const datasetIndex = item.datasetIndex;
+    const points = chart.getDatasetMeta(datasetIndex).data;
+    for (let index = 0; index < points.length; index++) {
+      elements.push({ datasetIndex, index });
+    }
+  } else if (item?.datasetIndex == null && item?.index != null && chart.getDataVisibility(item.index)) {
+    for (const meta of chart.getSortedVisibleDatasetMetas()) {
+      if (meta.data[item.index]) {
+        elements.push({ datasetIndex: meta.index, index: item.index });
+      }
+    }
+  }
+  chart.setActiveElements(elements);
+}
+function legendInteraction(chartId, key, action) {
+  const chart = chartJsInterop.charts.get(chartId);
+  const state = chart && subscriptions.get(chart);
+  const legend = chart?.legend;
+  if (!chart || !state || !legend) {
+    return;
+  }
+  const position = state.items.findIndex((item2) => item2.key === key);
+  const item = legend.legendItems?.[position];
+  if (!item) {
+    return;
+  }
+  const options = legend.options;
+  const event = { native: null, x: null, y: null };
+  if (action === "click") {
+    options.onClick?.call(legend, { ...event, type: "click" }, item, legend);
+  } else if (action === "hover") {
+    state.legendKey = key;
+    options.onHover?.call(legend, { ...event, type: "mousemove" }, item, legend);
+    highlight(chart, item);
+    chart.render();
+  } else if (state.legendKey === key) {
+    state.legendKey = null;
+    options.onLeave?.call(legend, { ...event, type: "mouseout" }, item, legend);
+    highlight(chart);
+    chart.render();
+  }
+}
 
 // chartEvents.ts
 async function triggerEvent(chartId, event, source, data) {
@@ -424,6 +603,7 @@ async function initChartCore(setupOptions, chartId, dotnetConfig, hasChartJsFunc
     const config = buildChartConfig(resolvedDotnetConfig);
     await resolveChartJsFunctions(setupOptions, config, hasChartJsFunctions);
     config.plugins = await loadPlugins(setupOptions, resolvedDotnetConfig);
+    config.plugins.push(htmlLegendPlugin);
     const ctx = element.getContext("2d");
     if (!ctx) {
       return { success: false };
@@ -600,11 +780,7 @@ function showDataset(chartId, datasetIdOrIndex, dataIndex) {
 }
 function getLabels(chartId) {
   const chart = getLiveChart(chartId);
-  if (!chart) {
-    return [];
-  }
-  const items = chart.options.plugins.legend.labels.generateLabels(chart);
-  return items;
+  return chart ? projectItems(chart) : [];
 }
 function isDatasetVisible(chartId, datasetIndex) {
   const chart = getLiveChart(chartId);
@@ -1309,6 +1485,7 @@ export {
   hideDataset,
   initChart,
   isDatasetVisible,
+  legendInteraction,
   removeData,
   removeDataset,
   removeDatasets,
@@ -1328,5 +1505,6 @@ export {
   toggleDataVisibility,
   updateChartOptions,
   updateDatasets,
-  updateDatasetsSmooth
+  updateDatasetsSmooth,
+  watchLegend
 };
