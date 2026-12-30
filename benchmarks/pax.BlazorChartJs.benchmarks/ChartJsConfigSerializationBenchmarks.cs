@@ -16,6 +16,7 @@ public class ChartJsConfigSerializationBenchmarks
     private static readonly DateTimeOffset Start = new(2021, 4, 1, 0, 0, 0, TimeSpan.Zero);
 
     private ChartJsConfig config = default!;
+    private readonly BenchmarkChartJsJsonContext sourceGeneratedContext = new(new JsonSerializerOptions(ChartJsSerializer.Options));
     private JsonSerializerOptions nonIndentedDatasetOptions = default!;
 
     [GlobalSetup]
@@ -23,18 +24,26 @@ public class ChartJsConfigSerializationBenchmarks
     {
         config = CreateDataDecimationConfig();
         nonIndentedDatasetOptions = CreateNonIndentedDatasetOptions();
+
+        var expected = ChartJsSerializer.SerializeConfig(config).Json;
+        if (JsonSerializer.Serialize(config, sourceGeneratedContext.ChartJsConfig) != expected
+            || JsonSerializer.Serialize<object>(config, nonIndentedDatasetOptions) != expected)
+        {
+            throw new InvalidOperationException("Benchmark serializers must produce identical chart JSON.");
+        }
     }
 
     [Benchmark(Baseline = true)]
     public int CurrentInteropPath()
     {
-        return ChartJsInterop.SerializeConfigForBenchmark(config);
+        var payload = ChartJsSerializer.SerializeConfig(config);
+        return payload.Json!.Length + (payload.HasChartJsFunctions ? 1 : 0);
     }
 
     [Benchmark]
     public int SourceGeneratedContextPath()
     {
-        var json = JsonSerializer.Serialize(config, BenchmarkChartJsJsonContext.Default.ChartJsConfig);
+        var json = JsonSerializer.Serialize(config, sourceGeneratedContext.ChartJsConfig);
         return GetPayloadLengthWithMarkerScan(json);
     }
 
@@ -47,16 +56,16 @@ public class ChartJsConfigSerializationBenchmarks
 
     private static int GetPayloadLengthWithMarkerScan(string json)
     {
-        return json.Length + (ChartJsInterop.ContainsChartJsFunctionMarkerForBenchmark(json) ? 1 : 0);
+        return json.Length + (ChartJsSerializer.ContainsChartJsFunctionMarker(json) ? 1 : 0);
     }
 
     private static JsonSerializerOptions CreateNonIndentedDatasetOptions()
     {
-        var options = ChartJsInterop.CreateBenchmarkJsonSerializerOptions();
+        var options = new JsonSerializerOptions(ChartJsSerializer.Options);
 
         for (var i = 0; i < options.Converters.Count; i++)
         {
-            if (options.Converters[i] is ChartJsDatasetJsonConverter)
+            if (options.Converters[i] is ChartJsRuntimeTypeConverter<ChartJsDataset>)
             {
                 options.Converters.RemoveAt(i);
                 break;
@@ -148,25 +157,7 @@ public class ChartJsConfigSerializationBenchmarks
 
     private sealed class NonIndentedDatasetJsonConverter : JsonConverter<ChartJsDataset?>
     {
-        private static readonly JsonSerializerOptions WriteOptions = new()
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters =
-            {
-                new JsonStringEnumConverter<ChartType>(),
-                new JsonStringEnumConverter<ChartJsEventType>(),
-                new JsonStringEnumConverter<ChartJsEventSource>(),
-                new IndexableOptionStringConverter(),
-                new IndexableOptionDoubleConverter(),
-                new IndexableOptionIntConverter(),
-                new IndexableOptionBoolConverter(),
-                new IndexableOptionObjectConverter(),
-                new IndexableOptionFontConverter(),
-                new PaddingJsonConverter(),
-                new StringOrDoubleValueConverter(),
-            },
-        };
+        private static readonly JsonSerializerOptions WriteOptions = ChartJsSerializer.CreateOptions(typeof(ChartJsDataset));
 
         public override ChartJsDataset? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {

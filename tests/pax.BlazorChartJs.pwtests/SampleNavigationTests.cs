@@ -6,6 +6,9 @@ namespace PlaywrightTests;
 [TestFixture]
 public class SampleNavigationTests : ChartPageTest
 {
+    private const int LibraryDemoCount = 23;
+    private const int ChartJsSampleCount = 75;
+
     private ILocator Button(string name) => Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
     private ILocator Current => Page.Locator("nav[aria-label='Related examples'] [aria-current='page']");
 
@@ -28,7 +31,8 @@ public class SampleNavigationTests : ChartPageTest
             new { id, initial });
 
         await Expect(Page.Locator("#samples a")).ToHaveCountAsync(14);
-        await Expect(Page.Locator("#library a")).ToHaveCountAsync(21);
+        await Expect(Page.Locator("#library a")).ToHaveCountAsync(LibraryDemoCount);
+        await Expect(Page.Locator("#library a[href='htmllegendbubblechart']")).ToBeVisibleAsync();
         await Button("Chart.js Samples").ClickAsync();
         await Expect(Page.Locator("#chart-menu a")).ToHaveCountAsync(14);
         await Page.Locator("#chart-menu").GetByRole(AriaRole.Link, new() { Name = "Bar Charts" }).ClickAsync();
@@ -52,7 +56,7 @@ public class SampleNavigationTests : ChartPageTest
         var dialog = Page.GetByRole(AriaRole.Dialog);
         var input = dialog.GetByRole(AriaRole.Searchbox);
         await Expect(input).ToBeFocusedAsync();
-        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(96);
+        await Expect(dialog.GetByRole(AriaRole.Link)).ToHaveCountAsync(ChartJsSampleCount + LibraryDemoCount);
         await input.FillAsync("nonexistent sample");
         await Expect(dialog.GetByRole(AriaRole.Status)).ToBeVisibleAsync();
         await Page.Keyboard.PressAsync("Escape");
@@ -67,6 +71,61 @@ public class SampleNavigationTests : ChartPageTest
         await Expect(dialog).ToBeHiddenAsync();
         await Expect(Current).ToHaveTextAsync("Linear Gradient");
         await Expect(Page.Locator("[data-chartjs-sample='linear-gradient'] canvas")).ToBeVisibleAsync();
+    }
+
+    [TestCase("linechart")]
+    [TestCase("preloadpluginchart")]
+    public async Task CustomPluginRegistersBeforeFirstDrawAndUnregistersOnNavigation(string otherSample)
+    {
+        await OpenAsync("custompluginchart");
+        var id = await WaitForChartAsync(Page.Locator("main canvas"));
+        // A fresh page assigns ID 0 to its first chart. A replacement would have a new ID.
+        Assert.That(await Page.EvaluateAsync<int>("id => Chart.getChart(id).id", id), Is.Zero);
+        await AssertBoxAnnotationAsync(id);
+        await using var registry = await Page.EvaluateHandleAsync("() => Chart.registry");
+
+        await Button("Library Demos").ClickAsync();
+        await Page.Locator($"#library-menu a[href='{otherSample}']").ClickAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", otherSample);
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        Assert.That(await Page.EvaluateAsync<bool>("original => Chart.registry === original", registry), Is.True);
+        Assert.That(await Page.EvaluateAsync<bool>("() => Boolean(Chart.registry.plugins.get('annotation'))"), Is.False);
+
+        await Page.GoBackAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "custompluginchart");
+        await AssertBoxAnnotationAsync(await WaitForChartAsync(Page.Locator("main canvas")));
+        await Expect(Page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
+    }
+
+    [Test]
+    public async Task CustomPluginPreservesAnExistingRegistration()
+    {
+        await OpenAsync("linechart");
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        await Page.EvaluateAsync("async () => { await import('./_content/pax.BlazorChartJs.samplelib/chartjs-plugin-annotation.min.js'); }");
+
+        await Button("Library Demos").ClickAsync();
+        await Page.Locator("#library-menu a[href='custompluginchart']").ClickAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "custompluginchart");
+        await AssertBoxAnnotationAsync(await WaitForChartAsync(Page.Locator("main canvas")));
+
+        await Page.GoBackAsync();
+        await Expect(Current).ToHaveAttributeAsync("href", "linechart");
+        await WaitForChartAsync(Page.Locator("main canvas"));
+        Assert.That(await Page.EvaluateAsync<bool>("() => Chart.registry.plugins.get('annotation') === globalThis['chartjs-plugin-annotation']"), Is.True);
+    }
+
+    private async Task AssertBoxAnnotationAsync(string id)
+    {
+        var boxes = await Page.EvaluateAsync<string[]>(
+            """
+            id => {
+                const chart = Chart.getChart(id);
+                const plugin = Chart.registry.getPlugin('annotation');
+                return plugin._getState(chart).visibleElements.map(box => box.options.id);
+            }
+            """, id);
+        Assert.That(boxes, Is.EqualTo(new[] { "box1" }));
     }
 
     [Test]
@@ -103,7 +162,7 @@ public class SampleNavigationTests : ChartPageTest
         await OpenAsync("multiplecharts");
         var library = Button("Library Demos");
         await library.ClickAsync();
-        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(21);
+        await Expect(Page.Locator("#library-menu a")).ToHaveCountAsync(LibraryDemoCount);
         await Page.Keyboard.PressAsync("Tab");
         await Page.Keyboard.PressAsync("Escape");
         await Expect(library).ToBeFocusedAsync();

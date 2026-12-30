@@ -1,6 +1,8 @@
-﻿@using Microsoft.JSInterop
+﻿@using Microsoft.Extensions.Options
+@using Microsoft.JSInterop
 @using pax.BlazorChartJs
 @inject IJSRuntime jsRuntime
+@inject IOptions<ChartJsSetupOptions> SetupOptions
 @implements IAsyncDisposable
 
 @if (ChartConfig != null)
@@ -20,7 +22,8 @@
 
     protected override void OnInitialized()
     {
-        chartJsModuleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>("import", "https://cdn.jsdelivr.net/npm/chart.js"));
+        // A second Chart.js URL would replace the global Chart and split the plugin registry.
+        chartJsModuleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>("import", SetupOptions.Value.ChartJsLocation));
         pluginModuleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>("import", "https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3/dist/chartjs-adapter-date-fns.bundle.min.js"));
     }
 

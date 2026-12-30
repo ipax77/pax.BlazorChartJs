@@ -1,6 +1,7 @@
 import { resolveChartJsFunctions } from "./chartCallbacks";
 import { registerEvents } from "./chartEvents";
 import { getLiveChart } from "./chartLifecycle";
+import { projectItems } from "./htmlLegend";
 import { parsePayload } from "./payload";
 import type { ChartInstance } from "./types";
 
@@ -179,11 +180,7 @@ export function showDataset(chartId: string, datasetIdOrIndex: string | number, 
 
 export function getLabels(chartId: string) {
     const chart = getLiveChart(chartId);
-    if (!chart) {
-        return [];
-    }
-    const items = (chart.options as any).plugins.legend.labels.generateLabels(chart);
-    return items;
+    return chart ? projectItems(chart) : [];
 }
 
 export function isDatasetVisible(chartId: string, datasetIndex: number): boolean {

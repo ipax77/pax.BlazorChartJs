@@ -2,6 +2,7 @@ import { resolveChartJsFunctions } from "./chartCallbacks";
 import { registerEvents } from "./chartEvents";
 import { chartJsInterop } from "./chartInteropState";
 import { loadPlugins } from "./chartPlugins";
+import { htmlLegendPlugin } from "./htmlLegend";
 import { parsePayload } from "./payload";
 import type { ChartInitResult, ChartInstance, ChartJsRuntimeConfiguration } from "./types";
 
@@ -158,6 +159,7 @@ async function initChartCore(
         const config = buildChartConfig(resolvedDotnetConfig);
         await resolveChartJsFunctions(setupOptions, config, hasChartJsFunctions);
         config.plugins = await loadPlugins(setupOptions, resolvedDotnetConfig);
+        config.plugins.push(htmlLegendPlugin);
 
         const ctx = element.getContext('2d');
         if (!ctx) {

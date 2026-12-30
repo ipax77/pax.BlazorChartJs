@@ -17,7 +17,7 @@ public abstract class ChartJsAdvancedDataDecimationSampleBase : ChartJsDocsBaseC
     private const string Red = "rgb(255, 99, 132)";
     private static readonly DateTimeOffset Start = new(2021, 4, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private ChartJsConfig config = new();
+    private readonly ChartJsConfig config = CreateDataDecimationConfig();
     private IJSObjectReference? timeAdapterModule;
     private IReadOnlyList<ChartJsDocsAction> actions = [];
     private bool loadingTimeAdapter;
@@ -35,41 +35,14 @@ public abstract class ChartJsAdvancedDataDecimationSampleBase : ChartJsDocsBaseC
 
     protected bool RenderChart => timeAdapterReady;
 
-    protected static ChartJsDocsCodeSet CSharpCode { get; } = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions
-            {
-                Animation = false,
-                Parsing = false,
-                Interaction = new Interactions { Mode = "nearest", Axis = "x", Intersect = false },
-                Plugins = new Plugins
-                {
-                    Decimation = new DecimationConfig
-                    {
-                        Enabled = false,
-                        Algorithm = "min-max",
-                    },
-                },
-                Scales = new ChartJsOptionsScales
-                {
-                    X = new TimeCartesianAxis
-                    {
-                        Type = "time",
-                        Ticks = new TimeCartesianAxisTicks
-                        {
-                            Source = "auto",
-                            MaxRotation = 0,
-                            AutoSkip = true,
-                        },
-                    },
-                },
-            },
-        };
-        """,
+    protected IReadOnlyList<SampleTab> Tabs =>
+    [
+        SampleTab.Config(Config),
+        new("setup", "Setup", () => SetupCode),
+        SampleTab.Update(() => SampleCode.Option("Plugins!.Decimation", "plugins.decimation", Config.Options!.Plugins!.Decimation)),
+    ];
+
+    private static readonly SampleCode SetupCode = new(
         """
         const int PointCount = 100000;
         const long PointIntervalMilliseconds = 30000;
@@ -108,128 +81,30 @@ public abstract class ChartJsAdvancedDataDecimationSampleBase : ChartJsDocsBaseC
             ],
         };
 
+        // In the ChartJsInitEvent handler, after creating config and rendering the chart
         config.SetDatasetBinaryData(ChartJsBinaryPayload.FromXY("large-dataset", points));
         """,
         """
-        void DisableDecimation()
-        {
-            config.Options!.Plugins!.Decimation!.Enabled = false;
-            config.UpdateChartOptions();
-        }
-
-        void EnableMinMaxDecimation()
-        {
-            var decimation = config.Options!.Plugins!.Decimation!;
-            decimation.Enabled = true;
-            decimation.Algorithm = "min-max";
-            decimation.Samples = null;
-            config.UpdateChartOptions();
-        }
-
-        void EnableLttbDecimation(double samples)
-        {
-            var decimation = config.Options!.Plugins!.Decimation!;
-            decimation.Enabled = true;
-            decimation.Algorithm = "lttb";
-            decimation.Samples = samples;
-            config.UpdateChartOptions();
-        }
-        """);
-
-    protected static ChartJsDocsCodeSet JavaScriptCode { get; } = new(
-        """
-        const config = {
-          type: 'line',
-          data,
-          options: {
-            animation: false,
-            parsing: false,
-            interaction: {
-              mode: 'nearest',
-              axis: 'x',
-              intersect: false
-            },
-            plugins: {
-              decimation
-            },
-            scales: {
-              x: {
-                type: 'time',
-                ticks: {
-                  source: 'auto',
-                  maxRotation: 0,
-                  autoSkip: true
-                }
-              }
-            }
-          }
-        };
-        """,
-        """
-        const decimation = {
-          enabled: false,
-          algorithm: 'min-max'
-        };
-
         const NUM_POINTS = 100000;
-        Utils.srand(10);
-
-        const start = Utils.parseISODate('2021-04-01T00:00:00Z').toMillis();
-        const pointData = [];
-        for (let i = 0; i < NUM_POINTS; ++i) {
-          const max = Math.random() < 0.001 ? 100 : 20;
-          pointData.push({x: start + (i * 30000), y: Utils.rand(0, max)});
+        let seed = 10;
+        function nextUnit() {
+          seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+          return seed / 4294967295;
         }
 
+        const start = Date.parse('2021-04-01T00:00:00Z');
         const data = {
           datasets: [{
-            borderColor: Utils.CHART_COLORS.red,
-            borderWidth: 1,
-            data: [],
             label: 'Large Dataset',
-            radius: 0
+            borderColor: 'rgb(255, 99, 132)',
+            borderWidth: 1,
+            pointRadius: 0,
+            data: Array.from({ length: NUM_POINTS }, (_, i) => {
+              const max = nextUnit() < 0.001 ? 100 : 20;
+              return { x: start + i * 30000, y: nextUnit() * max };
+            })
           }]
         };
-
-        // Blazor passes byte[] to JavaScript as Uint8Array.
-        setDatasetBinaryData(chart.id, 'large-dataset', pointData, NUM_POINTS, 'Float64XY');
-        """,
-        """
-        const actions = [
-          {
-            name: 'No decimation (default)',
-            handler(chart) {
-              chart.options.plugins.decimation.enabled = false;
-              chart.update();
-            }
-          },
-          {
-            name: 'min-max decimation',
-            handler(chart) {
-              chart.options.plugins.decimation.algorithm = 'min-max';
-              chart.options.plugins.decimation.enabled = true;
-              chart.update();
-            }
-          },
-          {
-            name: 'LTTB decimation (50 samples)',
-            handler(chart) {
-              chart.options.plugins.decimation.algorithm = 'lttb';
-              chart.options.plugins.decimation.enabled = true;
-              chart.options.plugins.decimation.samples = 50;
-              chart.update();
-            }
-          },
-          {
-            name: 'LTTB decimation (500 samples)',
-            handler(chart) {
-              chart.options.plugins.decimation.algorithm = 'lttb';
-              chart.options.plugins.decimation.enabled = true;
-              chart.options.plugins.decimation.samples = 500;
-              chart.update();
-            }
-          }
-        ];
         """);
 
     protected override void OnInitialized()
@@ -250,7 +125,6 @@ public abstract class ChartJsAdvancedDataDecimationSampleBase : ChartJsDocsBaseC
             loadingTimeAdapter = true;
             timeAdapterModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", TimeAdapterModule).ConfigureAwait(false);
             await timeAdapterModule.InvokeVoidAsync("registerPlugin", ChartJsSetupOptions.Value.ChartJsLocation).ConfigureAwait(false);
-            config = CreateDataDecimationConfig();
             timeAdapterReady = true;
             await InvokeAsync(StateHasChanged).ConfigureAwait(false);
         }

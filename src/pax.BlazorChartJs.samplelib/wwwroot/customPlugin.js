@@ -1,11 +1,34 @@
-﻿import * as annotationPlugin from './chartjs-plugin-annotation.min.js';
+let annotationUsers = 0;
+let ownedAnnotation;
+
+export async function registerAnnotationPlugin() {
+    if (!Chart.registry.plugins.get('annotation')) {
+        // The bundle self-registers on first import. Later imports use the browser cache.
+        await import('./chartjs-plugin-annotation.min.js');
+        ownedAnnotation = globalThis['chartjs-plugin-annotation'];
+        if (!Chart.registry.plugins.get('annotation')) {
+            Chart.register(ownedAnnotation);
+        }
+    }
+    annotationUsers++;
+}
+
+export function unregisterAnnotationPlugin() {
+    if (annotationUsers === 0) {
+        return;
+    }
+    annotationUsers--;
+    if (annotationUsers > 0) {
+        return;
+    }
+
+    if (ownedAnnotation && Chart.registry.plugins.get('annotation') === ownedAnnotation) {
+        Chart.unregister(ownedAnnotation);
+    }
+    ownedAnnotation = undefined;
+}
 
 const cmdrIconsMap = new Map();
-
-export async function registerPlugin() {
-    await import('./chartjs-plugin-annotation.min.js');
-    Chart.register(annotationPlugin);
-};
 
 export function registerImagePlugin(xWidth, yWidth) {
     const barIcons = barIconsPlugin();

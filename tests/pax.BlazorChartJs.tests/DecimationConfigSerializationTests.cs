@@ -58,13 +58,13 @@ public sealed class DecimationConfigSerializationTests
 
     private static JsonNode SerializeToNode<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonNode.Parse(json) ?? throw new InvalidOperationException("Serialized JSON was empty.");
     }
 
     private static JsonDocument SerializeToDocument<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonDocument.Parse(json);
     }
 

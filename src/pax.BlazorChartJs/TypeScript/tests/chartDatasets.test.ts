@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
     addChartDataset,
     applyDatasetChangesSmooth,
+    setData,
     setDatasetBinaryData,
     setDatasetsBinaryData,
     updateDatasetsSmooth
@@ -21,6 +22,34 @@ function stubChart(datasets: InteropChartDataset[]) {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+test("setData accepts the original object payload and preserves omitted colors", async () => {
+    const chart = stubChart([{ id: "sales", data: [1], backgroundColor: "red" }]);
+    await setData("chart", ["Feb"], { sales: { data: [4] } });
+
+    expect(chart.data.labels).toEqual(["Feb"]);
+    expect(chart.data.datasets[0]).toEqual({ id: "sales", data: [4], backgroundColor: "red" });
+    expect(chart.update).toHaveBeenCalledOnce();
+});
+
+test("setData leaves point values untouched when resolving color markers", async () => {
+    const chart = stubChart([{ id: "sales" }]);
+    const update = { data: [{ __chartJsFunction: "point" }], borderColor: ["red", "blue"] };
+    await setData("chart", null, JSON.stringify({ sales: update }), null, true);
+
+    expect(chart.data.datasets[0]).toEqual({ id: "sales", ...update });
+    expect(chart.update).toHaveBeenCalledOnce();
+});
+
+test("a failed setData callback leaves labels and datasets unchanged", async () => {
+    const chart = stubChart([{ id: "sales", data: [1] }]);
+    const payload = JSON.stringify({ sales: { data: [4], backgroundColor: { __chartJsFunction: "missing" } } });
+    await expect(setData("chart", ["Feb"], payload, null, true)).rejects.toThrow(/backgroundColor/);
+
+    expect(chart.data.labels).toEqual(["Jan"]);
+    expect(chart.data.datasets[0]?.data).toEqual([1]);
+    expect(chart.update).not.toHaveBeenCalled();
 });
 
 test("smooth updates retain the dataset reference and private state while removing omitted options", async () => {

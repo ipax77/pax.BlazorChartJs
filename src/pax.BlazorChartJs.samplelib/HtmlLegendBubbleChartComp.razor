@@ -1,0 +1,84 @@
+@using pax.BlazorChartJs
+
+<h3>HTML bubble legend</h3>
+<p>Hover or focus a station in the table to highlight its readings. Click a legend button to toggle the series.</p>
+
+<div class="d-flex flex-wrap gap-3 align-items-start mb-3">
+    <div style="width: min(100%, 560px); --pax-legend-gap: 1rem; --pax-legend-item-padding: .25rem .5rem;">
+        <div class="position-relative" style="height: 300px;">
+            <ChartComponent ChartJsConfig="config" />
+        </div>
+        <HtmlLegend @ref="legend" ChartJsConfig="config" Horizontal="true" AriaLabel="Stations"
+                    HighlightFromChart="highlightFromChart">
+            <ItemTemplate Context="item">
+                <span aria-hidden="true" class="rounded-circle"
+                      style="width: 1rem; height: 1rem; background-color: @item.FillStyle;"></span>
+                @item.Text <strong>@item.DataCount</strong>
+            </ItemTemplate>
+        </HtmlLegend>
+    </div>
+    <div>
+        <table class="table">
+            <thead><tr><th>Station</th><th>Elevation</th></tr></thead>
+            <tbody>
+                @foreach (var station in stations)
+                {
+                    <tr @onmouseenter="() => legend.HighlightDatasetAsync(station.Id)"
+                        @onmouseleave="() => legend.ClearHighlightAsync()">
+                        <th scope="row" tabindex="0" @onfocus="() => legend.HighlightDatasetAsync(station.Id)"
+                            @onblur="() => legend.ClearHighlightAsync()">@station.Name</th>
+                        <td>@station.Elevation m</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <button type="button" class="btn btn-primary" @onclick="ChangeReadings">Change readings</button>
+        <label class="d-block mt-2"><input type="checkbox" @bind="highlightFromChart" /> Highlight from chart</label>
+    </div>
+</div>
+
+@code {
+    private static readonly (string Id, string Name, int Elevation)[] stations =
+        [("north", "North", 460), ("south", "South", 120)];
+    private HtmlLegend legend = null!;
+    private bool highlightFromChart = true;
+    private bool alternate;
+    private readonly ChartJsConfig config = new()
+    {
+        Type = ChartType.bubble,
+        Data = new() { Datasets = Readings(false) },
+        Options = new()
+        {
+            MaintainAspectRatio = false,
+            Plugins = new() { Legend = new() { Display = false } }
+        }
+    };
+
+    private void ChangeReadings()
+    {
+        alternate = !alternate;
+        config.SetDatasetsSmooth(Readings(alternate), [], updateOptions: false);
+    }
+
+    private static List<ChartJsDataset> Readings(bool updated)
+    {
+        BubbleDataset north = new()
+        {
+            Id = stations[0].Id, Label = stations[0].Name, BackgroundColor = "#2879c9",
+            Data = [Point(1, 4, 9), Point(3, 5, 14), Point(5, 3, 10)]
+        };
+        BubbleDataset south = new()
+        {
+            Id = stations[1].Id, Label = stations[1].Name, BackgroundColor = "#df7138",
+            Data = [Point(2, 2, 12), Point(4, 1, 8)]
+        };
+        if (updated)
+        {
+            south.Data.Add(Point(6, 4, 12));
+            return [south, north];
+        }
+        return [north, south];
+    }
+
+    private static BubbleDataPoint Point(double x, double y, double radius) => new() { X = x, Y = y, R = radius };
+}

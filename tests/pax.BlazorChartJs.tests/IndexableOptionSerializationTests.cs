@@ -163,7 +163,7 @@ public sealed class IndexableOptionSerializationTests
 
     private static JsonDocument SerializeIndexableOption<T>(T option)
     {
-        var json = JsonSerializer.Serialize(option, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(option, ChartJsSerializer.Options);
         return JsonDocument.Parse(json);
     }
 

@@ -5,14 +5,12 @@ namespace pax.BlazorChartJs.samplelib.ChartJsSamples;
 
 public abstract class ChartJsDocsBaseComponent : ComponentBase
 {
-    protected const string ConfigTab = "config";
-    protected const string SetupTab = "setup";
-    protected const string ActionsTab = "actions";
-
     [Inject]
     private IJSRuntime JSRuntime { get; set; } = default!;
 
-    protected string ActiveCodeTab { get; private set; } = ConfigTab;
+    protected string ActiveCodeTab { get; private set; } = string.Empty;
+
+    protected string? LatestAction { get; private set; }
 
     private bool highlightPending = true;
 
@@ -29,12 +27,22 @@ public abstract class ChartJsDocsBaseComponent : ComponentBase
 
     protected ChartJsDocsAction CreateAction(string id, string name, Action handler)
     {
-        return new ChartJsDocsAction(id, name, EventCallback.Factory.Create(this, handler));
+        return new ChartJsDocsAction(id, name, EventCallback.Factory.Create(this, () =>
+        {
+            LatestAction = id;
+            handler();
+            QueueCodeHighlight();
+        }));
     }
 
     protected ChartJsDocsAction CreateAction(string id, string name, Func<Task> handler)
     {
-        return new ChartJsDocsAction(id, name, EventCallback.Factory.Create(this, handler));
+        return new ChartJsDocsAction(id, name, EventCallback.Factory.Create(this, async () =>
+        {
+            await handler();
+            LatestAction = id;
+            QueueCodeHighlight();
+        }));
     }
 
     protected void QueueCodeHighlight()

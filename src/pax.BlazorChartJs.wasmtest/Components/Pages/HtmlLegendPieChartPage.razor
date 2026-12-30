@@ -1,10 +1,15 @@
 ﻿@page "/htmllegendpiechart"
 @using static pax.BlazorChartJs.samplelib.SourceCodeComponent
 
-<PageTitle>Html Legend Chart</PageTitle>
+<PageTitle>HTML pie legend</PageTitle>
 
 <pax.BlazorChartJs.samplelib.HtmlLegendPieChartComp />
+<pax.BlazorChartJs.samplelib.SourceCodeComponent Options="options" />
 
 @code {
-
+    private readonly SourceCodeOptions options = new()
+    {
+        RazorUrl = "https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor",
+        RawRazorUrl = "https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor"
+    };
 }

@@ -50,91 +50,38 @@ public partial class ChartJsLinePointStylingSample
 
     protected override IReadOnlyList<ChartJsDocsAction> Actions => actions;
 
-    protected override ChartJsDocsCodeSet CSharpCode => CSharp;
-
-    protected override ChartJsDocsCodeSet JavaScriptCode => JavaScript;
-
-    protected override string CallbacksCode => Callbacks;
+    private IReadOnlyList<SampleTab> Tabs { get; set; } = [];
 
     protected override void OnInitialized()
     {
         actions = CreatePointStyleActions();
+        Tabs = [SampleTab.Config(Config), SampleTab.Setup(Config), SampleTab.Update(UpdateCode)];
     }
 
-    private static readonly ChartJsDocsCodeSet CSharp = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions
-            {
-                Responsive = true,
-                Plugins = new Plugins { Title = new Title { Display = true, Text = ChartJsFunction.FromName("linePointStyleTitle") } },
-            },
-        };
-        """,
-        """
-        var data = new ChartJsData
-        {
-            Labels = ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6"],
-            Datasets =
-            [
-                new LineDataset
-                {
-                    Label = "Dataset",
-                    Data = RandomNumbers(6),
-                    BorderColor = Red,
-                    BackgroundColor = RedTransparent,
-                    PointStyle = "circle",
-                    PointRadius = 10,
-                    PointHoverRadius = 15,
-                },
-            ],
-        };
-        """,
-        """
-        void SetPointStyle(object pointStyle)
-        {
-            foreach (var dataset in config.Data.Datasets.OfType<LineDataset>())
-            {
-                dataset.PointStyle = pointStyle;
-            }
+    private SampleCode UpdateCode() => SampleCode.DatasetProperty(Config, "PointStyle", ((LineDataset)Config.Data.Datasets[0]).PointStyle);
 
-            config.UpdateDatasets(config.Data.Datasets);
-        }
-        """);
+    private ChartJsDocsAction[] CreatePointStyleActions()
+    {
+        return
+        [
+            CreateAction("point-style-circle", "pointStyle: circle (default)", () => SetPointStyle("circle")),
+            CreateAction("point-style-cross", "pointStyle: cross", () => SetPointStyle("cross")),
+            CreateAction("point-style-cross-rot", "pointStyle: crossRot", () => SetPointStyle("crossRot")),
+            CreateAction("point-style-dash", "pointStyle: dash", () => SetPointStyle("dash")),
+            CreateAction("point-style-line", "pointStyle: line", () => SetPointStyle("line")),
+            CreateAction("point-style-rect", "pointStyle: rect", () => SetPointStyle("rect")),
+            CreateAction("point-style-rect-rounded", "pointStyle: rectRounded", () => SetPointStyle("rectRounded")),
+            CreateAction("point-style-rect-rot", "pointStyle: rectRot", () => SetPointStyle("rectRot")),
+            CreateAction("point-style-star", "pointStyle: star", () => SetPointStyle("star")),
+            CreateAction("point-style-triangle", "pointStyle: triangle", () => SetPointStyle("triangle")),
+            CreateAction("point-style-false", "pointStyle: false", () => SetPointStyle(false)),
+        ];
+    }
 
-    private static readonly ChartJsDocsCodeSet JavaScript = new(
-        """
-        const config = {
-          type: 'line',
-          data,
-          options: {
-            responsive: true,
-            plugins: { title: { display: true, text: (ctx) => 'Point Style: ' + ctx.chart.data.datasets[0].pointStyle } }
-          }
-        };
-        """,
-        """
-        const data = {
-          labels: ['Day 1', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6'],
-          datasets: [
-            { label: 'Dataset', data: Utils.numbers({count: 6, min: -100, max: 100}), borderColor: Utils.CHART_COLORS.red, backgroundColor: Utils.transparentize(Utils.CHART_COLORS.red, 0.5), pointStyle: 'circle', pointRadius: 10, pointHoverRadius: 15 }
-          ]
-        };
-        """,
-        """
-        const actions = [
-          'circle (default)', 'cross', 'crossRot', 'dash', 'line', 'rect', 'rectRounded', 'rectRot', 'star', 'triangle', false
-        ].map(style => ({
-          name: 'pointStyle: ' + style,
-          handler(chart) {
-            chart.data.datasets.forEach(dataset => { dataset.pointStyle = style === 'circle (default)' ? 'circle' : style; });
-            chart.update();
-          }
-        }));
-        """);
+    private void SetPointStyle(object pointStyle)
+    {
+        UpdateLineDatasets(dataset => dataset.PointStyle = pointStyle);
+    }
 
     private const string Callbacks =
         """

@@ -3,6 +3,7 @@ import { chartJsInterop } from "./chartInteropState";
 import { chartJsInteropVersion } from "./version";
 
 export { chartJsInteropVersion } from "./version";
+export { watchLegend, legendInteraction } from "./htmlLegend";
 
 export {
     initChart,

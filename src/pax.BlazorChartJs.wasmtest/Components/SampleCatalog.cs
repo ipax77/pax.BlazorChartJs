@@ -1,5 +1,3 @@
-using pax.BlazorChartJs.samplelib.ChartJsSamples.Backlog;
-
 namespace pax.BlazorChartJs.wasmtest.Components;
 
 internal sealed record SampleLink(string Href, string Title, string? ShortTitle = null, string? Description = null)
@@ -71,14 +69,14 @@ internal static class SampleCatalog
             new("chartjs-samples/scales/time-max-span", "Time Scale - Max Span", "Time Max Span"),
             new("chartjs-samples/scales/time-combo", "Time Scale - Combo Chart", "Time Combo"),
         ]),
-        new("scale-options", "Scale Options", "Configuration", "Grid lines, ticks and axis positioning.", ChartJsBacklogSamples.ResolveDefaultSample("scale-options"),
+        new("scale-options", "Scale Options", "Configuration", "Grid lines, ticks and axis positioning.", "center",
         [
             new("chartjs-samples/scale-options/center", "Center Positioning"),
             new("chartjs-samples/scale-options/grid", "Grid Configuration"),
             new("chartjs-samples/scale-options/ticks", "Tick Configuration"),
             new("chartjs-samples/scale-options/titles", "Title Configuration"),
         ]),
-        new("legend", "Legend", "Configuration", "Placement, point styles and HTML legends.", ChartJsBacklogSamples.ResolveDefaultSample("legend"),
+        new("legend", "Legend", "Configuration", "Placement, point styles and HTML legends.", "events",
         [
             new("chartjs-samples/legend/events", "Events"),
             new("chartjs-samples/legend/html", "HTML Legend"),
@@ -86,15 +84,15 @@ internal static class SampleCatalog
             new("chartjs-samples/legend/position", "Position"),
             new("chartjs-samples/legend/title", "Alignment and Title Position", "Alignment and Title"),
         ]),
-        new("title", "Title", "Configuration", "Align the chart title.", ChartJsBacklogSamples.ResolveDefaultSample("title"),
+        new("title", "Title", "Configuration", "Align the chart title.", "alignment",
         [
             new("chartjs-samples/title/alignment", "Alignment"),
         ]),
-        new("subtitle", "Subtitle", "Configuration", "Add a subtitle to a chart.", ChartJsBacklogSamples.ResolveDefaultSample("subtitle"),
+        new("subtitle", "Subtitle", "Configuration", "Add a subtitle to a chart.", "basic",
         [
             new("chartjs-samples/subtitle/basic", "Basic"),
         ]),
-        new("tooltip", "Tooltip", "Configuration", "Custom content, positioning and interactions.", ChartJsBacklogSamples.ResolveDefaultSample("tooltip"),
+        new("tooltip", "Tooltip", "Configuration", "Custom content, positioning and interactions.", "content",
         [
             new("chartjs-samples/tooltip/content", "Custom Tooltip Content", "Custom Content"),
             new("chartjs-samples/tooltip/html", "External HTML Tooltip", "External HTML"),
@@ -102,7 +100,7 @@ internal static class SampleCatalog
             new("chartjs-samples/tooltip/point-style", "Point Style"),
             new("chartjs-samples/tooltip/position", "Position"),
         ]),
-        new("scriptable", "Scriptable Options", "Customization", "Style data points with functions.", ChartJsBacklogSamples.ResolveDefaultSample("scriptable"),
+        new("scriptable", "Scriptable Options", "Customization", "Style data points with functions.", "bar",
         [
             new("chartjs-samples/scriptable/bar", "Bar Chart"),
             new("chartjs-samples/scriptable/bubble", "Bubble Chart"),
@@ -111,7 +109,7 @@ internal static class SampleCatalog
             new("chartjs-samples/scriptable/polar", "Polar Area Chart"),
             new("chartjs-samples/scriptable/radar", "Radar Chart"),
         ]),
-        new("animations", "Animations", "Customization", "Delays, loops and progressive lines.", ChartJsBacklogSamples.ResolveDefaultSample("animations"),
+        new("animations", "Animations", "Customization", "Delays, loops and progressive lines.", "delay",
         [
             new("chartjs-samples/animations/delay", "Delay"),
             new("chartjs-samples/animations/drop", "Drop"),
@@ -160,8 +158,10 @@ internal static class SampleCatalog
         new("Plugins & legends", [
             new("datalabelschart", "Data labels", Description: "Configure datalabels per dataset."),
             new("preloadpluginchart", "Preload a plugin", Description: "Load a plugin before chart creation."),
+            new("custompluginchart", "Custom plugin", Description: "Highlight a range with a box annotation."),
             new("htmllegendchart", "HTML legend", Description: "Build an interactive external legend."),
-            new("htmllegendpiechart", "HTML pie legend", Description: "Toggle slices from a custom legend."),
+            new("htmllegendbubblechart", "HTML bubble legend", Description: "Highlight a dataset from a table and display live counts."),
+            new("htmllegendpiechart", "HTML pie legend", Description: "Hover to highlight a slice or click to toggle it."),
         ]),
         new("Updates", [
             new("udpatechart", "Update dataset", Description: "Change data on a running chart."),

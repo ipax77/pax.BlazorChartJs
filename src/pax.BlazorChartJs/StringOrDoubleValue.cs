@@ -55,10 +55,4 @@ public record StringOrDoubleValue
     {
         return IsString ? AsString()! : AsDouble()?.ToString(CultureInfo.InvariantCulture)! ?? "";
     }
-
-    internal object GetJsonObject()
-    {
-        return StringValue ?? (DoubleValue != null ? (object)DoubleValue.Value
-        : throw new ArgumentNullException("String and Double values are null"));
-    }
 }

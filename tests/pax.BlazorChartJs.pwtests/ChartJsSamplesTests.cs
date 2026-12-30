@@ -9,6 +9,31 @@ namespace PlaywrightTests;
 [Category("FullSamples")]
 public class ChartJsSamplesTests : PageTest
 {
+    [TestCase("bar", "vertical")]
+    [TestCase("line", "line")]
+    [TestCase("area", "line-boundaries")]
+    [TestCase("other", "bubble")]
+    [TestCase("scales", "linear-min-max")]
+    [TestCase("scale-options", "center")]
+    [TestCase("legend", "events")]
+    [TestCase("title", "alignment")]
+    [TestCase("subtitle", "basic")]
+    [TestCase("tooltip", "content")]
+    [TestCase("scriptable", "bar")]
+    [TestCase("animations", "delay")]
+    [TestCase("plugins", "chart-area-border")]
+    [TestCase("advanced", "data-decimation")]
+    public async Task SectionRouteOpensDefaultSample(string section, string sampleId)
+    {
+        await Page.GotoAsync(Startup.GetSampleBaseUrl() + $"/chartjs-samples/{section}");
+        var sample = Page.Locator($"[data-chartjs-sample='{sampleId}']");
+        var id = await sample.Locator("canvas").GetAttributeAsync("id");
+        await WaitForChart(id);
+        await Expect(sample.Locator("[data-code-tab]").First).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(sample.Locator("code.language-csharp")).ToHaveTextAsync(new Regex(@"\S"));
+        await Expect(sample.Locator("[aria-label='JavaScript code'] code")).ToHaveTextAsync(new Regex(@"\S"));
+    }
+
     [TestCase("border-radius", "Bar Chart Border Radius")]
     [TestCase("floating", "Floating Bars")]
     [TestCase("horizontal", "Horizontal Bar Chart")]
@@ -286,7 +311,7 @@ public class ChartJsSamplesTests : PageTest
 
         Assert.That(scaleInfo, Is.EqualTo("{\"type\":\"time\",\"display\":true,\"offset\":true,\"tickSource\":\"data\",\"timeUnit\":\"day\"}"));
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("display: true");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("ticks: { source: 'data' }");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("source: 'data'");
     }
 
     [Test]
@@ -374,15 +399,30 @@ public class ChartJsSamplesTests : PageTest
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='setup']")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("string[] labels");
-        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("const labels");
-
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[data-code-tab='actions']")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("void Randomize");
-        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("const actions");
-        await Expect(Page.Locator("code.language-csharp .token.keyword").Nth(0)).ToBeVisibleAsync();
-        await Expect(Page.Locator("code.language-javascript .token.keyword").Nth(0)).ToBeVisibleAsync();
+        var cs = Page.Locator("code.language-csharp");
+        var js = Page.Locator("code.language-javascript");
+        var id = await Page.Locator("canvas").GetAttributeAsync("id");
+        await Expect(cs).ToContainTextAsync("new BarDataset");
+        await Expect(js).ToContainTextAsync("labels:");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(cs).ToContainTextAsync("config.SetData(changes)");
+        await Expect(js).ToContainTextAsync("chart.update()");
+        await Page.Locator("[data-sample-action='vertical-add-dataset']").ClickAsync();
+        await Expect(cs).ToContainTextAsync("config.AddDataset(new BarDataset");
+        await Expect(js).ToContainTextAsync("chart.data.datasets.push(");
+        await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        await Page.Locator("[data-sample-action='vertical-randomize']").ClickAsync();
+        var values = await GetChartOptionJson(id, "chart.data.datasets[2].data");
+        await Expect(cs).ToContainTextAsync(values.Replace(",", ", "));
+        await Expect(js).ToContainTextAsync(values.Replace(",", ", "));
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(cs).ToContainTextAsync("config.SetData(changes)");
+        await Expect(js).ToContainTextAsync("chart.data.datasets.forEach");
+        await Expect(cs.Locator(".token.keyword").First).ToBeVisibleAsync();
+        await Expect(js.Locator(".token.keyword").First).ToBeVisibleAsync();
+        await Page.Locator("[data-sample-action='vertical-remove-dataset']").ClickAsync();
+        await Expect(cs).ToContainTextAsync("config.RemoveDataset");
+        await Expect(js).ToContainTextAsync("datasets.pop()");
 
         await Page.Locator("[data-code-tab='config']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='config']")).ToHaveAttributeAsync("aria-selected", "true");
@@ -499,7 +539,7 @@ public class ChartJsSamplesTests : PageTest
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='setup']")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(mainJavaScriptCode).ToContainTextAsync("const skipped");
+        await Expect(mainJavaScriptCode).ToContainTextAsync("borderDash: lineSegmentBorderDash");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("ChartJsCallbacksModuleLocation");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("Object.assign(Object.create(null)");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("lineSegmentBorderColor");
@@ -646,17 +686,17 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("[data-code-tab='config']")).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("Filler = new FillerOptions");
         var mainJavaScriptCode = Page.Locator("[aria-label='JavaScript code'] code.language-javascript");
-        await Expect(mainJavaScriptCode).ToContainTextAsync("filler: { propagate: false }");
+        await Expect(mainJavaScriptCode).ToContainTextAsync("propagate: false");
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='setup']")).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("PointBackgroundColor");
         await Expect(mainJavaScriptCode).ToContainTextAsync("Dataset 1");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[data-code-tab='actions']")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("void SetDrawTime");
-        await Expect(mainJavaScriptCode).ToContainTextAsync("drawTime: beforeDraw");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[data-code-tab='update']")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("Filler!.DrawTime =");
+        await Expect(mainJavaScriptCode).ToContainTextAsync("drawTime = 'beforeDatasetDraw'");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("areaDrawTimeTitle");
     }
 
@@ -686,6 +726,11 @@ public class ChartJsSamplesTests : PageTest
         await Page.Locator("[data-sample-action='bubble-add-data']").ClickAsync();
         await Task.Delay(Startup.ChartJsComputeDelay);
         Assert.That(await GetFirstDatasetDataCount(canvasId), Is.EqualTo(initialDataCount + 1));
+
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("config.AddData(null, null, changes)");
+        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("d.data.push(values[i])");
+        await Expect(Page.Locator("code.language-javascript")).Not.ToContainTextAsync("labels.push");
 
         await Page.Locator("[data-sample-action='bubble-remove-dataset']").ClickAsync();
         await Task.Delay(Startup.ChartJsComputeDelay);
@@ -757,10 +802,10 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("new LineDataset");
         await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("type: 'line'");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[data-code-tab='actions']")).ToHaveAttributeAsync("aria-selected", "true");
-        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("void Randomize");
-        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("const actions");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[data-code-tab='update']")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("config.SetData(changes)");
+        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("chart.data.datasets.forEach");
     }
 
     [Test]
@@ -887,7 +932,7 @@ public class ChartJsSamplesTests : PageTest
     [TestCase("animations", "loop", "Loop")]
     [TestCase("animations", "progressive-line", "Progressive Line")]
     [TestCase("animations", "progressive-line-easing", "Progressive Line With Easing")]
-    public async Task BacklogSamplePageRenders(string category, string sampleId, string title)
+    public async Task GallerySamplePageRenders(string category, string sampleId, string title)
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + $"/chartjs-samples/{category}/{sampleId}");
 
@@ -899,7 +944,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogSamplesExposeOfficialExtraCodeTabs()
+    public async Task GallerySamplesExposeOfficialExtraCodeTabs()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/animations/progressive-line");
 
@@ -997,6 +1042,8 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Quadrants", Exact = true }))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = (float)Startup.WasmLoadDelay.TotalMilliseconds });
 
+        await Expect(Page.Locator("[aria-label='C# code'] code")).ToContainTextAsync("Quadrants = new QuadrantsOptions");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code")).ToContainTextAsync("plugins: [quadrants]");
         await Page.Locator("[data-code-tab='plugin']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='plugin']")).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("registerPlugin");
@@ -1006,7 +1053,7 @@ public class ChartJsSamplesTests : PageTest
         await Page.Locator("[data-code-tab='data']").ClickAsync();
         await Expect(Page.Locator("[data-code-tab='data']")).ToHaveAttributeAsync("aria-selected", "true");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("new ScatterDataset");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("Utils.points");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("datasets: [");
     }
 
     [Test]
@@ -1026,16 +1073,18 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("ChartJsBinaryPayload.FromXY");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetDatasetBinaryData");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("const NUM_POINTS = 100000");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("setDatasetBinaryData");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("Math.imul(1664525, seed)");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).Not.ToContainTextAsync("generated values omitted");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Page.Locator("[data-sample-action='data-decimation-lttb-500']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Samples = 500");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.UpdateChartOptions()");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("LTTB decimation (500 samples)");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("samples: 500");
     }
 
     [Test]
-    public async Task AdvancedDerivedAxisTypeRegistersSampleLocalScaleAndShowsSetup()
+    public async Task AdvancedDerivedAxisTypeRegistersSampleLocalScaleAndShowsRegistration()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/advanced/derived-axis-type");
 
@@ -1052,7 +1101,7 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Y = new Log2Axis");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("type: 'log2'");
 
-        await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        await Page.Locator("[data-code-tab='registration']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("public sealed record Log2Axis : LinearAxis");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("registerScale");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("class Log2Axis extends Scale");
@@ -1060,7 +1109,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task AdvancedDerivedChartTypeRegistersSampleLocalControllerAndShowsSetup()
+    public async Task AdvancedDerivedChartTypeRegistersSampleLocalControllerAndShowsRegistration()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/advanced/derived-chart-type");
 
@@ -1078,10 +1127,11 @@ public class ChartJsSamplesTests : PageTest
         Assert.That(await GetChartOptionJson(canvasId, "Chart.registry.getController('derivedBubble').id"), Is.EqualTo("\"derivedBubble\""));
         Assert.That(await GetChartOptionJson(canvasId, "chart.config.data.datasets[0].boxStrokeStyle"), Is.EqualTo("\"red\""));
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("new DerivedBubbleChartJsConfig");
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("BoxStrokeStyle = \"red\"");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("type: 'derivedBubble'");
-
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("BoxStrokeStyle = \"red\"");
+
+        await Page.Locator("[data-code-tab='registration']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("public sealed record DerivedBubbleDataset : BubbleDataset");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("registerController");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("class DerivedBubbleController extends BubbleController");
@@ -1126,14 +1176,13 @@ public class ChartJsSamplesTests : PageTest
         Assert.That(await GetFirstDatasetDataCount(canvasId), Is.EqualTo(initialDataCount));
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Data = RandomNumbers(7)");
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Data = [");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("ChartJsFunction.FromName(\"linearGradientBorderColor\")");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("getGradient");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("linearGradientBorderColor");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetData");
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.AddData");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("Remove Data");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.RemoveData");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.data.labels.pop()");
     }
 
     [Test]
@@ -1176,6 +1225,8 @@ public class ChartJsSamplesTests : PageTest
         await Task.Delay(Startup.ChartJsComputeDelay);
         Assert.That(await GetChartOptionJson(canvasId, "chart.tooltip.getActiveElements().length"), Is.EqualTo("0"));
 
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("TriggerTooltip");
         await Page.Locator("[data-code-tab='tooltip']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("TriggerTooltip");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("tooltip.setActiveElements");
@@ -1238,16 +1289,15 @@ public class ChartJsSamplesTests : PageTest
         Assert.That(await GetFirstDatasetDataCount(canvasId), Is.EqualTo(initialDataCount));
 
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("OnProgress = ChartJsFunction.FromName");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("onProgress(context)");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("onProgress: animationProgressBarProgress");
 
-        await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        await Page.Locator("[data-code-tab='markup']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("<progress id=\"initialProgress\"");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("document.getElementById('animationProgress')");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.AddDataset");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.RemoveData");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("Remove Dataset");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.data.labels.pop()");
     }
 
     [Test]
@@ -1279,48 +1329,102 @@ public class ChartJsSamplesTests : PageTest
         await Task.Delay(Startup.ChartJsComputeDelay);
         Assert.That(await GetFirstDatasetDataJson(canvasId), Is.Not.EqualTo(beforeRandomize));
 
-        await Page.Locator("[data-code-tab='create-radial-gradient-3']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("radialGradientArcBackgroundColor");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("createRadialGradient3");
+        await Expect(Page.Locator("[aria-label='C# code'] code")).ToContainTextAsync("Type = ChartType.polarArea");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code")).ToContainTextAsync("type: 'polarArea'");
+        await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        var values = (await GetFirstDatasetDataJson(canvasId)).Replace(",", ", ");
+        await Expect(Page.Locator("[aria-label='C# code'] code")).ToContainTextAsync("new PolarAreaDataset");
+        await Expect(Page.Locator("[aria-label='C# code'] code")).ToContainTextAsync(values);
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code")).ToContainTextAsync(values);
 
-        await Page.Locator("[data-code-tab='config']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Type = ChartType.polarArea");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("type: 'polarArea'");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetData");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.data.datasets.forEach");
+    }
 
-        await Page.Locator("[data-code-tab='data']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("new PolarAreaDataset");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("generateData()");
+    [Test]
+    public async Task LegendPositionUpdatesBothLanguagesAndChart()
+    {
+        await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/legend/position");
+        var id = await Page.Locator("canvas").GetAttributeAsync("id");
+        await WaitForChart(id);
+        foreach (var position in new[] { "left", "bottom", "right", "chartArea", "top" })
+        {
+            var action = position == "chartArea" ? "chart-area" : position;
+            await Page.Locator($"[data-sample-action='position-position-{action}']").ClickAsync();
+            await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync($"Position = \"{position}\"");
+            await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync($"legend.position = '{position}'");
+            await Page.WaitForFunctionAsync("args => Chart.getChart(args.id).options.plugins.legend.position === args.position", new { id, position });
+        }
+    }
+
+    [TestCase("/chartjs-samples/title")]
+    [TestCase("/chartjs-samples/title/alignment")]
+    public async Task TitleAlignmentShowsLiveCode(string path)
+    {
+        await Page.GotoAsync(Startup.GetSampleBaseUrl() + path);
+        var canvas = Page.Locator("[data-chartjs-sample='alignment'] canvas");
+        var id = await canvas.GetAttributeAsync("id");
+        var cs = Page.Locator("code.language-csharp");
+        var js = Page.Locator("code.language-javascript");
+        var values = await GetChartOptionJson(id, "chart.data.datasets[0].data");
+        Assert.That(await GetChartOptionJson(id, "chart.options.interaction.mode"), Is.EqualTo("\"nearest\""));
+        Assert.That(await GetChartOptionJson(id, "chart.options.interaction.intersect"), Is.EqualTo("true"));
+        await Expect(Page.Locator("[data-code-tab='actions']")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("[data-code-tab='update']")).ToHaveAttributeAsync("aria-selected", "true");
+        foreach (var choice in new string?[] { null, "start", "end", "center" })
+        {
+            var align = choice ?? "center";
+            if (choice is not null)
+            {
+                await Page.Locator($"[data-sample-action='alignment-title-alignment-{choice}']").ClickAsync();
+            }
+
+            await Page.WaitForFunctionAsync("args => Chart.getChart(args.id)?.options.plugins.title.align === args.align", new { id, align });
+            await Expect(cs).ToContainTextAsync($"config.Options!.Plugins!.Title!.Align = \"{align}\";");
+            await Expect(js).ToContainTextAsync($"chart.options.plugins.title.align = '{align}';");
+            await Expect(cs).ToContainTextAsync("config.UpdateChartOptions();");
+            await Expect(js).ToContainTextAsync("chart.update();");
+            await Expect(js.Locator(".token.string").First).ToBeVisibleAsync();
+            await Page.Locator("[data-code-tab='config']").ClickAsync();
+            await Expect(cs).ToContainTextAsync($"Align = \"{align}\"");
+            await Expect(js).ToContainTextAsync($"align: '{align}'");
+            await Expect(cs).ToContainTextAsync("Title = new Title");
+            await Expect(js).ToContainTextAsync("text: 'Chart Title'");
+            await Expect(cs).Not.ToContainTextAsync("Interaction");
+            await Expect(js).Not.ToContainTextAsync("interaction");
+            await Page.Locator("[data-code-tab='update']").ClickAsync();
+        }
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("DataCount = 5");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("const cache = new Map()");
-
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetData");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("Randomize");
-    }
-
-    [Test]
-    public async Task BacklogTitleAlignmentActionUpdatesOptions()
-    {
-        await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/title/alignment");
-        await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Alignment", Exact = true }))
-            .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = (float)Startup.WasmLoadDelay.TotalMilliseconds });
-
-        var canvasId = await Page.Locator("[data-chartjs-sample='alignment'] canvas").GetAttributeAsync("id");
-        await Task.Delay(Startup.ChartJsLoadDelay);
-
         await Page.Locator("[data-sample-action='alignment-title-alignment-start']").ClickAsync();
-        await Task.Delay(Startup.ChartJsComputeDelay);
-        Assert.That(await GetChartOptionJson(canvasId, "chart.options.plugins.title.align"), Is.EqualTo("\"start\""));
-
-        await Page.Locator("[data-sample-action='alignment-title-alignment-end']").ClickAsync();
-        await Task.Delay(Startup.ChartJsComputeDelay);
-        Assert.That(await GetChartOptionJson(canvasId, "chart.options.plugins.title.align"), Is.EqualTo("\"end\""));
+        await Expect(Page.Locator("[data-code-tab='setup']")).ToHaveAttributeAsync("aria-selected", "true");
+        await Expect(canvas).ToHaveAttributeAsync("id", id!);
+        await Expect(cs).ToContainTextAsync(values.Replace(",", ", "));
+        await Expect(js).ToContainTextAsync(values.Replace(",", ", "));
+        Assert.That(await GetChartOptionJson(id, "chart.data.datasets[0].data"), Is.EqualTo(values));
     }
 
     [Test]
-    public async Task BacklogSubtitleBasicMatchesOfficialOptions()
+    public async Task HtmlLegendRegistrationAndVisibilitySurviveTabChanges()
+    {
+        await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/legend/html");
+        var legend = Page.Locator("#legend-container li");
+        await Expect(legend).ToHaveCountAsync(2);
+        var id = await Page.Locator("[data-chartjs-sample='html'] canvas").GetAttributeAsync("id");
+        await Page.Locator("[data-code-tab='registration']").ClickAsync();
+        await Expect(Page.Locator("code.language-csharp")).ToContainTextAsync("registerHtmlLegendPlugin");
+        await Expect(Page.Locator("code.language-javascript")).ToContainTextAsync("htmlLegendPlugin.js");
+        await legend.First.ClickAsync();
+        await Page.WaitForFunctionAsync("id => !Chart.getChart(id).isDatasetVisible(0)", id);
+        await Page.Locator("[data-code-tab='setup']").ClickAsync();
+        await Expect(legend).ToHaveCountAsync(2);
+        await legend.First.ClickAsync();
+        await Page.WaitForFunctionAsync("id => Chart.getChart(id).isDatasetVisible(0)", id);
+    }
+
+    [Test]
+    public async Task GallerySubtitleBasicMatchesOfficialOptions()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/subtitle/basic");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Basic", Exact = true }))
@@ -1339,7 +1443,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogScaleOptionsCenterActionUpdatesScalePositions()
+    public async Task GalleryScaleOptionsCenterActionUpdatesScalePositions()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scale-options/center");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Center Positioning", Exact = true }))
@@ -1358,7 +1462,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogScaleOptionsCodeTabsShowFullSampleCode()
+    public async Task GalleryScaleOptionsCodeTabsShowFullSampleCode()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scale-options/center");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Center Positioning", Exact = true }))
@@ -1369,8 +1473,8 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("type: 'scatter'");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code']")).ToHaveCountAsync(0);
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("SetScalePositions");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("((CartesianAxis)scales.X!).Position");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.UpdateChartOptions()");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.options.scales.x.position");
 
@@ -1380,13 +1484,13 @@ public class ChartJsSamplesTests : PageTest
 
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("ChartJsGrid");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("scaleOptionsGridColor");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("const DISPLAY");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("drawOnChartArea: true");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("scaleOptionsGridColor(context)");
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("export const chartJsCallbacks");
 
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetData(data)");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("name: 'Randomize'");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("config.SetData(changes)");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.data.datasets.forEach");
 
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scale-options/ticks");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Tick Configuration", Exact = true }))
@@ -1397,56 +1501,56 @@ public class ChartJsSamplesTests : PageTest
         await Expect(Page.Locator("[aria-label='Chart.js callback module code'] code")).ToContainTextAsync("this.getLabelForValue(value)");
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("June\\n2015");
-        await Page.Locator("[data-code-tab='actions']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("SetTickAlign");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("((CartesianAxisTick)config.Options!");
         await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("chart.options.scales.x.ticks.align");
 
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scale-options/titles");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Title Configuration", Exact = true }))
             .ToBeVisibleAsync();
 
-        await Expect(Page.Locator("[data-code-tab='actions']")).ToHaveCountAsync(0);
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Family = \"Comic Sans MS\"");
+        await Expect(Page.Locator("[data-code-tab='update']")).ToHaveCountAsync(0);
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Text = \"Month\"");
         await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("Padding = new Padding");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("padding: {top: 20");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("top: 20");
 
         await Page.Locator("[data-code-tab='setup']").ClickAsync();
-        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("const int DataCount = 7");
-        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("const NUMBER_CFG");
+        await Expect(Page.Locator("[aria-label='C# code'] code.language-csharp")).ToContainTextAsync("new LineDataset");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code.language-javascript")).ToContainTextAsync("datasets:");
     }
 
     [Test]
-    public async Task BacklogRemainingSectionsShowGeneratedConfigAndCallbackCode()
+    public async Task GalleryRemainingSectionsShowGeneratedConfigAndCallbackCode()
     {
-        await AssertBacklogGeneratedCode(
+        await AssertGalleryGeneratedCode(
             "/chartjs-samples/legend/events",
             "Events",
             "OnHover = ChartJsFunction.FromName(\"legendHandleHover\")",
             "legendHandleHover(_event, item, legend)",
             "scriptableBarBackgroundColor(context)");
 
-        await AssertBacklogGeneratedCode(
+        await AssertGalleryGeneratedCode(
             "/chartjs-samples/title/alignment",
             "Alignment",
             "Title = new Title",
             null,
             null);
 
-        await AssertBacklogGeneratedCode(
+        await AssertGalleryGeneratedCode(
             "/chartjs-samples/tooltip/content",
             "Custom Tooltip Content",
             "Footer = ChartJsFunction.FromName(\"tooltipContentFooter\")",
             "tooltipContentFooter(items)",
             "renderExternalTooltip(context)");
 
-        await AssertBacklogGeneratedCode(
+        await AssertGalleryGeneratedCode(
             "/chartjs-samples/scriptable/bar",
             "Bar Chart",
             "BackgroundColor = ChartJsFunction.FromName(\"scriptableBarBackgroundColor\")",
             "scriptableBarBackgroundColor(context)",
             "scriptableBubbleRadius(context)");
 
-        await AssertBacklogGeneratedCode(
+        await AssertGalleryGeneratedCode(
             "/chartjs-samples/animations/delay",
             "Delay",
             "Animation = new Animation",
@@ -1455,7 +1559,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogScriptableLineRevivesElementCallbacksAndPieCutoutToggles()
+    public async Task GalleryScriptableLineRevivesElementCallbacksAndPieCutoutToggles()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scriptable/line");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Line Chart", Exact = true }))
@@ -1476,7 +1580,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogAnimationProgressiveUsesLargeDatasetsAndCallbacks()
+    public async Task GalleryAnimationProgressiveUsesLargeDatasetsAndCallbacks()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/animations/progressive-line");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Progressive Line", Exact = true }))
@@ -1490,7 +1594,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogTicksActionsUpdateAlignment()
+    public async Task GalleryTicksActionsUpdateAlignment()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scale-options/ticks");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Tick Configuration", Exact = true }))
@@ -1512,7 +1616,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogTooltipInteractionsIncludeToggleIntersect()
+    public async Task GalleryTooltipInteractionsIncludeToggleIntersect()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/tooltip/interactions");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Interaction Modes", Exact = true }))
@@ -1534,7 +1638,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogScriptableBarAndBubbleUseOfficialCallbacks()
+    public async Task GalleryScriptableBarAndBubbleUseOfficialCallbacks()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/scriptable/bar");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Bar Chart", Exact = true }))
@@ -1559,7 +1663,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogAnimationDelayAndLoopMatchOfficialChartTypes()
+    public async Task GalleryAnimationDelayAndLoopMatchOfficialChartTypes()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/animations/delay");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Delay", Exact = true }))
@@ -1587,7 +1691,7 @@ public class ChartJsSamplesTests : PageTest
     }
 
     [Test]
-    public async Task BacklogProgressiveLineEasingExposesOfficialActionsAndRestarts()
+    public async Task GalleryProgressiveLineEasingExposesOfficialActionsAndRestarts()
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + "/chartjs-samples/animations/progressive-line-easing");
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = "Progressive Line With Easing", Exact = true }))
@@ -1601,8 +1705,12 @@ public class ChartJsSamplesTests : PageTest
         Assert.That(await GetChartOptionJson(canvasId, "typeof chart.config.options.animations.x.delay"), Is.EqualTo("\"function\""));
 
         await Page.Locator("[data-sample-action='progressive-line-easing-easing-ease-in-quint']").ClickAsync();
-        await Task.Delay(Startup.ChartJsComputeDelay);
-        Assert.That(await GetChartOptionJson(canvasId, "chart.options.animation.easing"), Is.EqualTo("\"easeInQuint\""));
+        await Page.WaitForFunctionAsync("id => Chart.getChart(id).options.animation.easing === 'easeInQuint'", canvasId);
+        Assert.That(await GetChartOptionJson(canvasId, "chart.options.animations.x.easing"), Is.EqualTo("\"linear\""));
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code")).ToContainTextAsync("easing: 'easeInQuint'");
+        await Page.Locator("[data-code-tab='update']").ClickAsync();
+        await Expect(Page.Locator("[aria-label='C# code'] code")).ToContainTextAsync("var easing = \"easeInQuint\";");
+        await Expect(Page.Locator("[aria-label='JavaScript code'] code")).ToContainTextAsync("restartProgressiveLineEasing(chart.canvas.id, 'easeInQuint')");
     }
 
     private async Task<string> GetFirstDatasetDataJson(string? canvasId)
@@ -1702,12 +1810,13 @@ public class ChartJsSamplesTests : PageTest
             canvasId);
     }
 
-    private async Task AssertBacklogGeneratedCode(string path, string heading, string csharpNeedle, string? callbackNeedle, string? unexpectedCallbackNeedle)
+    private async Task AssertGalleryGeneratedCode(string path, string heading, string csharpNeedle, string? callbackNeedle, string? unexpectedCallbackNeedle)
     {
         await Page.GotoAsync(Startup.GetSampleBaseUrl() + path);
         await Expect(Page.GetByRole(AriaRole.Heading, new PageGetByRoleOptions { Name = heading, Exact = true }))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = (float)Startup.WasmLoadDelay.TotalMilliseconds });
 
+        await Page.Locator("[data-code-tab='config']").ClickAsync();
         var csharpCode = Page.Locator("[aria-label='C# code'] code.language-csharp");
         await Expect(csharpCode).ToContainTextAsync("var config = new ChartJsConfig");
         await Expect(csharpCode).ToContainTextAsync(csharpNeedle);

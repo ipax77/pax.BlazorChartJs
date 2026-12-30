@@ -2,6 +2,7 @@
 
 <div class="btn-group">
     <button type="button" class="btn btn-primary" @onclick="Randomize">Randomize</button>
+    <button type="button" class="btn btn-primary" @onclick="SetDataColorCallback">SetData Color Callback</button>
     <button type="button" class="btn btn-primary" @onclick="UpdateDatasetColorCallback">UpdateDataset Color Callback</button>
     <button type="button" class="btn btn-primary" @onclick="UpdateDatasetsColorCallback">UpdateDatasets Color Callback</button>
     <button type="button" class="btn btn-primary" @onclick="UpdateDatasetSmoothColorCallback">UpdateDatasetSmooth Color Callback</button>
@@ -102,6 +103,21 @@
             }
         }
         chartJsConfig.SetData(chartData);
+    }
+
+    private void SetDataColorCallback()
+    {
+        if (!chartReady)
+        {
+            return;
+        }
+
+        chartJsConfig.SetData(new Dictionary<ChartJsDataset, SetDataObject>
+        {
+            [chartJsConfig.Data.Datasets[0]] = new([3, 5, 2],
+                backgroundColor: ChartJsFunction.FromName("updateDatasetColor"),
+                borderColor: "#7f1d1d")
+        });
     }
 
     private void UpdateDatasetColorCallback()

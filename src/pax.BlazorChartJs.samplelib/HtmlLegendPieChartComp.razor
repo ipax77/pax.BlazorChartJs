@@ -1,29 +1,29 @@
 @using pax.BlazorChartJs
 
-<h3>PieChartPage</h3>
+<h3>HTML pie legend</h3>
+<p>Hover or focus a color to highlight its slice. Click to hide or show it.</p>
 
-<div class="btn-group">
-    <button type="button" class="btn btn-primary" @onclick="ShowChart">ShowChart</button>
+<div class="btn-group mb-3">
+    <button type="button" class="btn btn-primary" @onclick="ShowChart">Reset chart</button>
     <button type="button" class="btn btn-primary" @onclick="Randomize">Randomize</button>
-    <button type="button" class="btn btn-primary" @onclick="AddData">AddData</button>
-    <button type="button" class="btn btn-primary" @onclick="RemoveLastDataFromDatasets">RemoveData</button>
+    <button type="button" class="btn btn-primary" @onclick="AddData">Add slice</button>
+    <button type="button" class="btn btn-primary" @onclick="RemoveLastDataFromDatasets"
+            disabled="@(chartJsConfig.Data.Labels.Count == 0)">Remove slice</button>
 </div>
 
-<div class="row">
-    <div class="col-auto">
-        <PieLegendComponent @ref="pieLegendComponent" ChartComponent="chartComponent" ChartJsConfig="chartJsConfig" />
-    </div>
-    <div class="col-auto">
-        <div class="border rounded border-secondary" style="width: clamp(500px, 40vw, 720px); max-width: 100%; aspect-ratio: 1; position: relative;">
-            <ChartComponent @ref="chartComponent" ChartJsConfig="chartJsConfig" OnEventTriggered="ChartEventTriggered" />
-        </div>
-    </div>
+<div class="position-relative" style="width: min(100%, 560px); aspect-ratio: 1;">
+    <ChartComponent ChartJsConfig="chartJsConfig" />
 </div>
+<HtmlLegend ChartJsConfig="chartJsConfig" Horizontal="true" AriaLabel="Pie slices" Class="mt-3 mb-4">
+    <ItemTemplate Context="item">
+        <span aria-hidden="true" class="rounded-circle"
+              style="width: 1rem; height: 1rem; background-color: @item.StrokeStyle;"></span>
+        @item.Text
+    </ItemTemplate>
+</HtmlLegend>
 
 @code {
-    ChartComponent? chartComponent;
     ChartJsConfig chartJsConfig = null!;
-    PieLegendComponent? pieLegendComponent;
 
     protected override void OnInitialized()
     {
@@ -59,12 +59,15 @@
                                 "rgba(153, 102, 255, 1)",
                                 "rgba(255, 159, 64, 1)",
                             }),
-                            BorderWidth = new IndexableOption<double>(1)
+                            BorderWidth = new IndexableOption<double>(1),
+                            HoverBorderWidth = new IndexableOption<double>(3),
+                            HoverOffset = new IndexableOption<double>(12)
                         }
                     }
                 },
                 Options = new ChartJsOptions()
                 {
+                    Layout = new ChartJsLayout { Padding = 12 },
                     Plugins = new Plugins()
                     {
                         Legend = new Legend()
@@ -77,19 +80,6 @@
             };
         base.OnInitialized();
     }
-
-    public async Task ChartEventTriggered(ChartJsEvent chartJsEvent)
-    {
-        if (chartJsEvent is ChartJsInitEvent initEvent)
-        {
-            await InvokeAsync(StateHasChanged).ConfigureAwait(false);
-            if (pieLegendComponent != null)
-            {
-                await pieLegendComponent.UpdateLegend().ConfigureAwait(false);
-            }
-        }
-    }
-
 
     public void ShowChart()
     {
@@ -111,22 +101,16 @@
         chartJsConfig.SetData(chartData);
     }
 
-    private async Task AddData()
+    private void AddData()
     {
-        var dataAddEventArgs = ChartUtils.GetRandomData(chartJsConfig.Data.Datasets.Count);
-        chartJsConfig.AddData(dataAddEventArgs.Label, dataAddEventArgs.Data);
-        if (pieLegendComponent != null)
-        {
-            await pieLegendComponent.UpdateLegend().ConfigureAwait(false);
-        }
+        var number = chartJsConfig.Data.Labels.Count + 1;
+        var hue = number * 137 % 360;
+        chartJsConfig.AddData($"Slice {number}", Random.Shared.Next(1, 21),
+            $"hsla({hue}, 70%, 50%, 0.2)", $"hsl({hue}, 70%, 50%)");
     }
 
-    private async Task RemoveLastDataFromDatasets()
+    private void RemoveLastDataFromDatasets()
     {
         chartJsConfig.RemoveData();
-        if (pieLegendComponent != null)
-        {
-            await pieLegendComponent.UpdateLegend().ConfigureAwait(false);
-        }
     }
 }

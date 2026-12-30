@@ -132,6 +132,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void RadarUnprefixedLineAndPointPropertiesSerialize()
     {
         RadarDataset dataset = new()
@@ -210,6 +211,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void DatasetScriptableOptionsSerializeMarkersAndPreserveUnionShapes()
     {
         LineDataset lineDataset = new()
@@ -449,6 +451,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void GlobalChartOptionsSerializeWithChartJsPropertyNames()
     {
         ChartJsOptions options = new()
@@ -497,6 +500,7 @@ public sealed class MissingPropertiesSerializationTests
     }
 
     [TestMethod]
+    [TestCategory("RequiresReflection")]
     public void ChartJsDefaultsOptionsExcludeLibraryEventFlags()
     {
         ChartJsDefaultsOptions defaults = new()
@@ -590,7 +594,7 @@ public sealed class MissingPropertiesSerializationTests
 
     private static JsonDocument SerializeToDocument<T>(T value)
     {
-        var json = JsonSerializer.Serialize(value, JsonSerializationTestOptions.Default);
+        var json = JsonSerializer.Serialize(value, ChartJsSerializer.Options);
         return JsonDocument.Parse(json);
     }
 

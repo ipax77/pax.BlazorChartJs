@@ -92,12 +92,6 @@ public abstract class ChartJsLineSampleBase : ChartJsDocsBaseComponent
 
     protected abstract IReadOnlyList<ChartJsDocsAction> Actions { get; }
 
-    protected abstract ChartJsDocsCodeSet CSharpCode { get; }
-
-    protected abstract ChartJsDocsCodeSet JavaScriptCode { get; }
-
-    protected virtual string? CallbacksCode => null;
-
     protected ChartJsDocsAction[] CreateFullDatasetActions()
     {
         return
@@ -113,36 +107,6 @@ public abstract class ChartJsLineSampleBase : ChartJsDocsBaseComponent
     protected ChartJsDocsAction[] CreateRandomizeNumbersActions()
     {
         return [CreateAction("randomize", "Randomize", RandomizeNumbers)];
-    }
-
-    protected ChartJsDocsAction[] CreatePointStyleActions()
-    {
-        return
-        [
-            CreateAction("point-style-circle", "pointStyle: circle (default)", () => SetPointStyle("circle")),
-            CreateAction("point-style-cross", "pointStyle: cross", () => SetPointStyle("cross")),
-            CreateAction("point-style-cross-rot", "pointStyle: crossRot", () => SetPointStyle("crossRot")),
-            CreateAction("point-style-dash", "pointStyle: dash", () => SetPointStyle("dash")),
-            CreateAction("point-style-line", "pointStyle: line", () => SetPointStyle("line")),
-            CreateAction("point-style-rect", "pointStyle: rect", () => SetPointStyle("rect")),
-            CreateAction("point-style-rect-rounded", "pointStyle: rectRounded", () => SetPointStyle("rectRounded")),
-            CreateAction("point-style-rect-rot", "pointStyle: rectRot", () => SetPointStyle("rectRot")),
-            CreateAction("point-style-star", "pointStyle: star", () => SetPointStyle("star")),
-            CreateAction("point-style-triangle", "pointStyle: triangle", () => SetPointStyle("triangle")),
-            CreateAction("point-style-false", "pointStyle: false", () => SetPointStyle(false)),
-        ];
-    }
-
-    protected ChartJsDocsAction[] CreateSteppedActions()
-    {
-        return
-        [
-            CreateAction("step-false", "Step: false (default)", () => SetStepped(false)),
-            CreateAction("step-true", "Step: true", () => SetStepped(true)),
-            CreateAction("step-before", "Step: before", () => SetStepped("before")),
-            CreateAction("step-after", "Step: after", () => SetStepped("after")),
-            CreateAction("step-middle", "Step: middle", () => SetStepped("middle")),
-        ];
     }
 
     protected static IList<object> RandomNumbers()
@@ -224,17 +188,7 @@ public abstract class ChartJsLineSampleBase : ChartJsDocsBaseComponent
         Config.RemoveData();
     }
 
-    private void SetPointStyle(object pointStyle)
-    {
-        UpdateLineDatasets(dataset => dataset.PointStyle = pointStyle);
-    }
-
-    private void SetStepped(object stepped)
-    {
-        UpdateLineDatasets(dataset => dataset.Stepped = stepped);
-    }
-
-    private void UpdateLineDatasets(Action<LineDataset> update)
+    private protected void UpdateLineDatasets(Action<LineDataset> update)
     {
         var datasets = Config.Data.Datasets;
         List<ChartJsDataset> updatedDatasets = new(datasets.Count);

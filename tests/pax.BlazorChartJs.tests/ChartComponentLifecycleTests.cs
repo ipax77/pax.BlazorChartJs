@@ -1,10 +1,47 @@
+using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
+using System.Text.Json.Nodes;
 
 namespace pax.BlazorChartJs.tests;
 
 [TestClass]
 public sealed class ChartComponentLifecycleTests
 {
+    [TestMethod]
+    public async Task SetDataSerializesColorsAndKeepsDataOnlyUpdatesDirect()
+    {
+        var runtime = new FakeRuntime();
+        await using var interop = new ChartJsInterop(runtime, null);
+        var id = Guid.NewGuid();
+        Dictionary<string, SetDataObject> updates = new() { ["sales"] = new([1, 2]) };
+        await interop.SetData(id, null, updates);
+        Assert.AreSame(updates, runtime.Module.SetDataArgs![2]);
+
+        updates["sales"] = new([3, 4], "navy", ["red", "blue"]);
+        await interop.SetData(id, null, updates);
+        var args = runtime.Module.SetDataArgs!;
+        Assert.IsFalse((bool)args[4]!);
+        JsonAssert.AreEquivalent(
+            JsonNode.Parse("""{"sales":{"data":[3,4],"backgroundColor":"navy","borderColor":["red","blue"]}}""")!,
+            JsonNode.Parse((string)args[2]!)!);
+    }
+
+    [TestMethod]
+    public async Task FailedDefaultsSerializationCanBeRetriedInTheSameScope()
+    {
+        var defaults = new ChartJsDefaultsOptions { AspectRatio = double.NaN };
+        var runtime = new FakeRuntime();
+        await using var interop = new ChartJsInterop(runtime, Options.Create(new ChartJsSetupOptions { Defaults = defaults }));
+        await using var component = new TestComponent(interop);
+        using var reference = DotNetObjectReference.Create<ChartComponent>(component);
+        var config = new ChartJsConfig();
+
+        await Assert.ThrowsExactlyAsync<ArgumentException>(() => interop.InitChart(config, reference).AsTask());
+        defaults.AspectRatio = 2;
+        await interop.InitChart(config, reference);
+        Assert.AreEqual("""{"aspectRatio":2}""", runtime.Module.DefaultsJson);
+    }
+
     [TestMethod]
     public async Task InitialRenderPreservesOriginalJavaScriptFailure()
     {
@@ -145,6 +182,8 @@ public sealed class ChartComponentLifecycleTests
         public Exception? DisposeChartFailure { get; init; }
         public Exception? DisposeModuleFailure { get; init; }
         public int DisposeChartCalls { get; private set; }
+        public string? DefaultsJson { get; private set; }
+        public object?[]? SetDataArgs { get; private set; }
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
             => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -153,9 +192,15 @@ public sealed class ChartComponentLifecycleTests
         {
             if (identifier == "initChart")
             {
+                DefaultsJson = (string?)args![5];
                 return InitFailure is null
                     ? ValueTask.FromResult((TValue)(object)new ChartJsInitResult { Success = false })
                     : ValueTask.FromException<TValue>(InitFailure);
+            }
+            if (identifier == "setData")
+            {
+                SetDataArgs = args;
+                return ValueTask.FromResult(default(TValue)!);
             }
             Assert.AreEqual("disposeChart", identifier);
             DisposeChartCalls++;

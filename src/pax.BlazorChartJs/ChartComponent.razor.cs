@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using pax.BlazorChartJs.BlazorLegend;
 using System.Text.Json;
@@ -80,16 +80,7 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
             var initResult = await ChartJsInterop.InitChart(ChartJsConfig, dotNetHelper).ConfigureAwait(false);
             if (initResult.Success)
             {
-                await InvokeAsync(() =>
-                    OnEventTriggered.InvokeAsync(new ChartJsInitEvent()
-                    {
-                        ChartJsConfigGuid = ChartJsConfig.ChartJsConfigGuid,
-                        Height = initResult.Height,
-                        Width = initResult.Width,
-                        WindowHeight = initResult.WindowHeight,
-                        WindowWidth = initResult.WindowWidth
-                    }))
-                .ConfigureAwait(false);
+                await InvokeAsync(() => NotifyInitializedAsync(initResult)).ConfigureAwait(false);
             }
         }).ConfigureAwait(false);
     }
@@ -189,16 +180,7 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
                 var initResult = await ChartJsInterop.InitChart(ChartJsConfig, dotNetHelper).ConfigureAwait(false);
                 if (initResult.Success)
                 {
-                    await InvokeAsync(() => OnEventTriggered
-                        .InvokeAsync(new ChartJsInitEvent()
-                        {
-                            ChartJsConfigGuid = ChartJsConfig.ChartJsConfigGuid,
-                            Height = initResult.Height,
-                            Width = initResult.Width,
-                            WindowHeight = initResult.WindowHeight,
-                            WindowWidth = initResult.WindowWidth
-                        }))
-                    .ConfigureAwait(false);
+                    await InvokeAsync(() => NotifyInitializedAsync(initResult)).ConfigureAwait(false);
                 }
             }
             catch (ObjectDisposedException) { }
@@ -220,16 +202,7 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
             var initResult = await ChartJsInterop.InitChart(ChartJsConfig, dotNetHelper).ConfigureAwait(false);
             if (initResult.Success)
             {
-                await InvokeAsync(() =>
-                    OnEventTriggered.InvokeAsync(new ChartJsInitEvent()
-                    {
-                        ChartJsConfigGuid = ChartJsConfig.ChartJsConfigGuid,
-                        Height = initResult.Height,
-                        Width = initResult.Width,
-                        WindowHeight = initResult.WindowHeight,
-                        WindowWidth = initResult.WindowWidth
-                    }))
-                .ConfigureAwait(false);
+                await InvokeAsync(() => NotifyInitializedAsync(initResult)).ConfigureAwait(false);
             }
         }
     }
@@ -409,6 +382,49 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
             .ConfigureAwait(false);
     }
 
+    private async Task NotifyInitializedAsync(ChartJsInitResult result)
+    {
+        if (isDisposed)
+        {
+            return;
+        }
+
+        await ChartJsConfig.Legends.AttachAsync(this).ConfigureAwait(true);
+        if (!isDisposed)
+        {
+            await OnEventTriggered.InvokeAsync(new ChartJsInitEvent
+            {
+                ChartJsConfigGuid = ChartJsConfig.ChartJsConfigGuid,
+                Height = result.Height,
+                Width = result.Width,
+                WindowHeight = result.WindowHeight,
+                WindowWidth = result.WindowWidth
+            }).ConfigureAwait(false);
+        }
+    }
+
+    internal ValueTask WatchLegendAsync(int generation, bool enabled, bool highlightFromChart)
+    {
+        return InvokeChartInteropAsync(() => ChartJsInterop.WatchLegend(ChartJsConfig.ChartJsConfigGuid, generation, enabled, highlightFromChart));
+    }
+
+    internal ValueTask LegendInteractionAsync(string key, string action)
+    {
+        return InvokeChartInteropAsync(() => ChartJsInterop.LegendInteraction(ChartJsConfig.ChartJsConfigGuid, key, action));
+    }
+
+    [JSInvokable]
+    public Task ReceiveLegendAsync(int generation, ChartJsLegendItem[]? items, string? chartKey)
+    {
+        return InvokeAsync(() =>
+        {
+            if (!isDisposed)
+            {
+                ChartJsConfig.Legends.Receive(generation, items, chartKey);
+            }
+        });
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -446,6 +462,7 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
             ChartJsConfig.ChartOptionsUpdate -= ChartJsConfig_ChartOptionsUpdate;
             ChartJsConfig.ChartRedraw -= ChartJsConfig_ChartRedraw;
             isDisposed = true;
+            ChartJsConfig.Legends.Detach(this);
 
             await ChartJsInterop.DisposeChart(ChartJsConfig.ChartJsConfigGuid).ConfigureAwait(false);
         }

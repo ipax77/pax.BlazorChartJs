@@ -99,23 +99,6 @@ public class IndexableOption<T> : IEnumerable<T>
         return [.. value];
     }
 
-    internal object GetJsonObject()
-    {
-        return Kind switch
-        {
-            IndexableOptionKind.SingleValue =>
-                SingleValue ?? throw new InvalidOperationException("Single value is null."),
-
-            IndexableOptionKind.Indexed =>
-                IndexedValues ?? throw new InvalidOperationException("Indexed values are null."),
-
-            IndexableOptionKind.Function =>
-                FunctionValue ?? throw new InvalidOperationException("Function value is null."),
-
-            _ => throw new InvalidOperationException($"Unsupported {nameof(IndexableOptionKind)}: {Kind}.")
-        };
-    }
-
     public IEnumerator<T> GetEnumerator()
     {
         return Kind switch

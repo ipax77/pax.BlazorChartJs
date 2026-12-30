@@ -1,12 +1,46 @@
 @namespace pax.BlazorChartJs.samplelib.ChartJsSamples.OtherCharts
 
-<ChartJsOtherChartSample @key="ResolvedSampleId" SampleId="@ResolvedSampleId" />
+@switch (SampleId)
+{
+    case "combo-bar-line":
+        <ChartJsComboBarLineSample />
+        break;
+    case "doughnut":
+        <ChartJsDoughnutSample />
+        break;
+    case "multi-series-pie":
+        <ChartJsMultiSeriesPieSample />
+        break;
+    case "pie":
+        <ChartJsPieSample />
+        break;
+    case "polar-area":
+        <ChartJsPolarAreaSample />
+        break;
+    case "polar-area-center-labels":
+        <ChartJsPolarAreaCenterLabelsSample />
+        break;
+    case "radar":
+        <ChartJsRadarSample />
+        break;
+    case "radar-skip-points":
+        <ChartJsRadarSkipPointsSample />
+        break;
+    case "scatter":
+        <ChartJsScatterSample />
+        break;
+    case "scatter-multi-axis":
+        <ChartJsScatterMultiAxisSample />
+        break;
+    case "stacked-bar-line":
+        <ChartJsStackedBarLineSample />
+        break;
+    default:
+        <ChartJsBubbleSample />
+        break;
+}
 
 @code {
     [Parameter]
     public string SampleId { get; set; } = "bubble";
-
-    private string ResolvedSampleId => ChartJsOtherChartSampleBase.IsKnownSample(SampleId)
-        ? SampleId
-        : "bubble";
 }

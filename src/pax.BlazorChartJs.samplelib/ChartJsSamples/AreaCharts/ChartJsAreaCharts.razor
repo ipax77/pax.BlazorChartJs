@@ -1,6 +1,6 @@
 @namespace pax.BlazorChartJs.samplelib.ChartJsSamples.AreaCharts
 
-@switch (ResolvedSampleId)
+@switch (SampleId)
 {
     case "line-datasets":
         <ChartJsAreaLineDatasetsSample />
@@ -22,8 +22,4 @@
 @code {
     [Parameter]
     public string SampleId { get; set; } = "line-boundaries";
-
-    private string ResolvedSampleId => ChartJsAreaChartSampleBase.IsKnownSample(SampleId)
-        ? SampleId
-        : "line-boundaries";
 }

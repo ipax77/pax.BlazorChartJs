@@ -69,139 +69,24 @@ public abstract class ChartJsAdvancedProgressBarSampleBase : ChartJsDocsBaseComp
         ];
     }
 
-    protected static ChartJsDocsCodeSet CSharpCode { get; } = new(
-        """
-        var config = new ChartJsConfig
-        {
-            Type = ChartType.line,
-            Data = data,
-            Options = new ChartJsOptions
-            {
-                Animation = new Animation
-                {
-                    Duration = 2000,
-                    OnProgress = ChartJsFunction.FromName("animationProgressBarProgress"),
-                    OnComplete = ChartJsFunction.FromName("animationProgressBarComplete"),
-                },
-                Interaction = new Interactions
-                {
-                    Mode = "nearest",
-                    Axis = "x",
-                    Intersect = false,
-                },
-                Plugins = new Plugins
-                {
-                    Title = new Title
-                    {
-                        Display = true,
-                        Text = "Chart.js Line Chart - Animation Progress Bar",
-                    },
-                },
-            },
-        };
-        """,
+    protected IReadOnlyList<SampleTab> Tabs =>
+    [
+        SampleTab.Config(Config),
+        new("markup", "Markup", () => MarkupCode),
+        SampleTab.Setup(Config),
+        SampleTab.Update(() => SampleCode.DataUpdate(Config, LatestAction)),
+    ];
+
+    private static readonly SampleCode MarkupCode = new(
         """
         <label for="initialProgress">Initial animation</label>
         <progress id="initialProgress" max="1" value="0"></progress>
         <label for="animationProgress">Other animations</label>
         <progress id="animationProgress" max="1" value="0"></progress>
-
-        var data = new ChartJsData
-        {
-            Labels = CreateMonthLabels(7),
-            Datasets =
-            [
-                CreateDataset("Dataset 1", 0, 7),
-                CreateDataset("Dataset 2", 1, 7),
-            ],
-        };
-        """,
-        """
-        void Randomize() => config.SetData(CreateRandomData(config.Data.Datasets));
-
-        void AddDataset() => config.AddDataset(CreateDataset(
-            $"Dataset {config.Data.Datasets.Count + 1}",
-            config.Data.Datasets.Count,
-            config.Data.Labels.Count));
-
-        void AddData() => config.AddData(
-            GetMonthLabel(config.Data.Labels.Count),
-            null,
-            CreateAddedData(config.Data.Datasets));
-
-        void RemoveDataset()
-        {
-            if (config.Data.Datasets.Count > 0)
-            {
-                config.RemoveDataset(config.Data.Datasets[^1]);
-            }
-        }
-
-        void RemoveData()
-        {
-            if (config.Data.Labels.Count > 0)
-            {
-                config.RemoveData();
-            }
-        }
-        """);
-
-    protected static ChartJsDocsCodeSet JavaScriptCode { get; } = new(
-        """
-        const config = {
-          type: 'line',
-          data,
-          options: {
-            animation: {
-              duration: 2000,
-              onProgress(context) {
-                if (context.initial) {
-                  initProgress.value = context.currentStep / context.numSteps;
-                } else {
-                  progress.value = context.currentStep / context.numSteps;
-                }
-              },
-              onComplete(context) {
-                console.log(context.initial ? 'Initial animation finished' : 'animation finished');
-              }
-            },
-            interaction: { mode: 'nearest', axis: 'x', intersect: false },
-            plugins: {
-              title: { display: true, text: 'Chart.js Line Chart - Animation Progress Bar' }
-            }
-          }
-        };
         """,
         """
         const initProgress = document.getElementById('initialProgress');
         const progress = document.getElementById('animationProgress');
-        const labels = Utils.months({count: 7});
-        const data = {
-          labels,
-          datasets: [
-            {
-              label: 'Dataset 1',
-              data: Utils.numbers({count: 7, min: -100, max: 100}),
-              borderColor: Utils.CHART_COLORS.red,
-              backgroundColor: Utils.transparentize(Utils.CHART_COLORS.red, 0.5)
-            },
-            {
-              label: 'Dataset 2',
-              data: Utils.numbers({count: 7, min: -100, max: 100}),
-              borderColor: Utils.CHART_COLORS.blue,
-              backgroundColor: Utils.transparentize(Utils.CHART_COLORS.blue, 0.5)
-            }
-          ]
-        };
-        """,
-        """
-        const actions = [
-          { name: 'Randomize', handler(chart) { chart.data.datasets.forEach(dataset => { dataset.data = Utils.numbers({count: chart.data.labels.length, min: -100, max: 100}); }); chart.update(); } },
-          { name: 'Add Dataset', handler(chart) { chart.data.datasets.push({ label: 'Dataset ' + (chart.data.datasets.length + 1), data: Utils.numbers({count: chart.data.labels.length, min: -100, max: 100}) }); chart.update(); } },
-          { name: 'Add Data', handler(chart) { chart.data.labels = Utils.months({count: chart.data.labels.length + 1}); chart.data.datasets.forEach(dataset => dataset.data.push(Utils.rand(-100, 100))); chart.update(); } },
-          { name: 'Remove Dataset', handler(chart) { chart.data.datasets.pop(); chart.update(); } },
-          { name: 'Remove Data', handler(chart) { chart.data.labels.splice(-1, 1); chart.data.datasets.forEach(dataset => dataset.data.pop()); chart.update(); } }
-        ];
         """);
 
     protected static string CallbacksCode { get; } =

@@ -1,9 +1,6 @@
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using pax.BlazorChartJs.BlazorLegend;
-using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 namespace pax.BlazorChartJs;
 
@@ -13,23 +10,15 @@ namespace pax.BlazorChartJs;
 /// <remarks>
 /// ChartJsInterop
 /// </remarks>
-public partial class ChartJsInterop(IJSRuntime jsRuntime,
-                      //   ILogger<ChartJsInterop> logger,
-                      IOptions<ChartJsSetupOptions>? options) : IAsyncDisposable
+public sealed class ChartJsInterop(IJSRuntime jsRuntime, IOptions<ChartJsSetupOptions>? options) : IAsyncDisposable
 {
-    private const string ChartJsInteropVersion = "0.9.3";
-    private const string ChartJsFunctionMarkerProperty = "\"__chartJsFunction\"";
+    private const string ChartJsInteropVersion = "0.9.4.1";
     private readonly ChartJsSetupOptions? setupOptions = options?.Value;
     private readonly Lazy<Task<IJSObjectReference>> moduleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>(
             "import", $"./_content/pax.BlazorChartJs/chartJsInterop.js?v={ChartJsInteropVersion}").AsTask());
-    // private readonly ILogger<ChartJsInterop> logger;
-    private readonly JsonSerializerOptions jsonOptions = CreateJsonSerializerOptions();
-    private bool setupDefaultsSerialized;
-    private SerializedChartJsPayload serializedSetupDefaults;
+    private SerializedChartJsPayload? serializedSetupDefaults;
 
     public IJSRuntime JsRuntime { get; } = jsRuntime;
-
-
 
     /// <summary>
     /// (Re-)initializes chart
@@ -42,7 +31,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
         try
         {
             var module = await moduleTask.Value.ConfigureAwait(false);
-            var serializedConfig = SerializeConfig(config);
+            var serializedConfig = ChartJsSerializer.SerializeConfig(config);
             var serializedDefaults = SerializeSetupDefaults();
             return await module.InvokeAsync<ChartJsInitResult>(
                 "initChart",
@@ -53,7 +42,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
                 dotnetRef,
                 serializedDefaults.Json,
                 serializedDefaults.HasChartJsFunctions,
-                serializedDefaults.Key)
+                serializedDefaults.Json ?? String.Empty)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -75,7 +64,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
         ArgumentNullException.ThrowIfNull(dotnetRef);
 
         var module = await moduleTask.Value.ConfigureAwait(false);
-        var serializedOptions = SerializeConfigOptions(config);
+        var serializedOptions = ChartJsSerializer.SerializeOptions(config);
         await module.InvokeVoidAsync("updateChartOptions", config.ChartJsConfigGuid, setupOptions, serializedOptions.Json, serializedOptions.HasChartJsFunctions)
             .ConfigureAwait(false);
     }
@@ -165,7 +154,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
     public async ValueTask AddDataset(Guid configGuid, object dataset, string? afterDatasetId)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
-        var serializedDataset = SerializeConfigDataset(dataset);
+        var serializedDataset = ChartJsSerializer.Serialize(dataset);
         await module.InvokeVoidAsync("addChartDataset", configGuid, setupOptions, serializedDataset.Json, serializedDataset.HasChartJsFunctions, afterDatasetId)
                 .ConfigureAwait(false);
     }
@@ -354,13 +343,25 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
     internal async ValueTask SetData(Guid configGuid, IList<string>? labels, Dictionary<string, SetDataObject> datas)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
+        // Only color updates need our converters. Blazor treats IndexableOption as a collection.
+        foreach (var update in datas.Values)
+        {
+            if (update.BackgroundColor != null || update.BorderColor != null)
+            {
+                var payload = ChartJsSerializer.Serialize(datas);
+                await module.InvokeVoidAsync("setData", configGuid, labels, payload.Json, setupOptions, payload.HasChartJsFunctions)
+                    .ConfigureAwait(false);
+                return;
+            }
+        }
+
         await module.InvokeVoidAsync("setData", configGuid, labels, datas).ConfigureAwait(false);
     }
 
     internal async ValueTask AddDatasets(Guid configGuid, IList<ChartJsDataset> datasets)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
-        var serializedDatasets = SerializeDatasets(datasets);
+        var serializedDatasets = ChartJsSerializer.Serialize(datasets);
         await module.InvokeVoidAsync("addDatasets", configGuid, setupOptions, serializedDatasets.Json, serializedDatasets.HasChartJsFunctions).ConfigureAwait(false);
     }
 
@@ -373,7 +374,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
     internal async ValueTask UpdateDatasets(Guid configGuid, IList<ChartJsDataset> datasets, bool smooth = false)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
-        var serializedDatasets = SerializeDatasets(datasets);
+        var serializedDatasets = ChartJsSerializer.Serialize(datasets);
         if (smooth)
         {
             await module.InvokeVoidAsync("updateDatasetsSmooth", configGuid, setupOptions, serializedDatasets.Json, serializedDatasets.HasChartJsFunctions)
@@ -396,11 +397,11 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
         var datasetsToAdd = changeSet.DatasetsToAdd ?? [];
         var datasetsToUpdateSmooth = changeSet.DatasetsToUpdateSmooth ?? [];
         var datasetIdsToRemove = changeSet.DatasetIdsToRemove ?? [];
-        var serializedDatasetsToAdd = SerializeDatasets(datasetsToAdd);
-        var serializedDatasetsToUpdateSmooth = SerializeDatasets(datasetsToUpdateSmooth);
+        var serializedDatasetsToAdd = ChartJsSerializer.Serialize(datasetsToAdd);
+        var serializedDatasetsToUpdateSmooth = ChartJsSerializer.Serialize(datasetsToUpdateSmooth);
         var serializedOptions = changeSet.UpdateOptions
-            ? SerializeConfigOptions(config)
-            : new SerializedChartJsPayload(null, false, String.Empty);
+            ? ChartJsSerializer.SerializeOptions(config)
+            : default;
 
         await module.InvokeVoidAsync(
             "applyDatasetChangesSmooth",
@@ -420,7 +421,7 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
     internal async ValueTask SetDatasets(Guid configGuid, IList<ChartJsDataset> datasets)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
-        var serializedDatasets = SerializeDatasets(datasets);
+        var serializedDatasets = ChartJsSerializer.Serialize(datasets);
         await module.InvokeVoidAsync("setDatasets", configGuid, setupOptions, serializedDatasets.Json, serializedDatasets.HasChartJsFunctions).ConfigureAwait(false);
     }
 
@@ -452,6 +453,18 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
         await module.InvokeVoidAsync("setDatasetPointsActive", configGuid, datasetIndex).ConfigureAwait(false);
+    }
+
+    internal async ValueTask WatchLegend(Guid configGuid, int generation, bool enabled, bool highlightFromChart)
+    {
+        var module = await moduleTask.Value.ConfigureAwait(false);
+        await module.InvokeVoidAsync("watchLegend", configGuid, generation, enabled, highlightFromChart).ConfigureAwait(false);
+    }
+
+    internal async ValueTask LegendInteraction(Guid configGuid, string key, string action)
+    {
+        var module = await moduleTask.Value.ConfigureAwait(false);
+        await module.InvokeVoidAsync("legendInteraction", configGuid, key, action).ConfigureAwait(false);
     }
 
     internal async ValueTask DisposeChart(Guid configGuid)
@@ -489,113 +502,12 @@ public partial class ChartJsInterop(IJSRuntime jsRuntime,
         }
     }
 
-    private SerializedChartJsPayload SerializeConfig(ChartJsConfig config)
-    {
-        return SerializeConfig(config, jsonOptions);
-    }
-
-    private SerializedChartJsPayload SerializeConfigOptions(ChartJsConfig config)
-    {
-        Type configType = config.GetType();
-        var options = GetLowestProperty(configType, "Options")?.GetValue(config);
-
-        if (options == null)
-        {
-            return new(null, false, String.Empty);
-        }
-
-        var json = JsonSerializer.Serialize<object>(options, jsonOptions) ?? throw new ArgumentNullException(nameof(config));
-        return new(json, ContainsChartJsFunctionMarker(json), json);
-    }
-
-    private SerializedChartJsPayload SerializeConfigDataset(object dataset)
-    {
-        var json = JsonSerializer.Serialize(dataset, jsonOptions) ?? throw new ArgumentNullException(nameof(dataset));
-        return new(json, ContainsChartJsFunctionMarker(json), json);
-    }
-
-    private SerializedChartJsPayload SerializeDatasets(IList<ChartJsDataset> datasets)
-    {
-        var json = JsonSerializer.Serialize(datasets, jsonOptions) ?? throw new ArgumentNullException(nameof(datasets));
-        return new(json, ContainsChartJsFunctionMarker(json), String.Empty);
-    }
-
     private SerializedChartJsPayload SerializeSetupDefaults()
     {
-        if (setupDefaultsSerialized)
-        {
-            return serializedSetupDefaults;
-        }
-
-        setupDefaultsSerialized = true;
-        if (setupOptions?.Defaults == null)
-        {
-            serializedSetupDefaults = new(null, false, String.Empty);
-            return serializedSetupDefaults;
-        }
-
-        var json = JsonSerializer.Serialize<object>(setupOptions.Defaults, jsonOptions)
-            ?? throw new ArgumentNullException(nameof(setupOptions));
-
-        serializedSetupDefaults = new(json, ContainsChartJsFunctionMarker(json), json);
-
-        return serializedSetupDefaults;
-    }
-
-    private static bool ContainsChartJsFunctionMarker(string json)
-    {
-        return json.Contains(ChartJsFunctionMarkerProperty, StringComparison.Ordinal);
-    }
-
-    private static SerializedChartJsPayload SerializeConfig(ChartJsConfig config, JsonSerializerOptions options)
-    {
-        var json = JsonSerializer.Serialize<object>(config, options) ?? throw new ArgumentNullException(nameof(config));
-        // logger.LogWarning("{date} - serialized json", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
-        var contains = ContainsChartJsFunctionMarker(json);
-        // logger.LogWarning("{date} - serialized contains", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
-        return new(json, contains, json);
-    }
-
-    private static JsonSerializerOptions CreateJsonSerializerOptions()
-    {
-        return new()
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            Converters =
-                {
-                    new JsonStringEnumConverter(),
-                    new IndexableOptionStringConverter(),
-                    new IndexableOptionDoubleConverter(),
-                    new IndexableOptionIntConverter(),
-                    new IndexableOptionBoolConverter(),
-                    new IndexableOptionObjectConverter(),
-                    new IndexableOptionFontConverter(),
-                    new PaddingJsonConverter(),
-                    new StringOrDoubleValueConverter(),
-                    new ChartJsDatasetJsonConverter(),
-                    new ChartJsAxisJsonConverter(),
-                    new ChartJsAxisTickJsonConverter(),
-                }
-        };
-    }
-
-    private readonly record struct SerializedChartJsPayload(string? Json, bool HasChartJsFunctions, string Key);
-
-    private static PropertyInfo? GetLowestProperty(Type type, string name)
-    {
-        var myType = type;
-        while (myType != null)
-        {
-            var property = myType.GetProperty(name, BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance);
-
-            if (property != null)
-            {
-                return property;
-            }
-            myType = myType.BaseType;
-        }
-        return null;
+        // Only publish the cached payload after serialization succeeds.
+        return serializedSetupDefaults ??= setupOptions?.Defaults is { } defaults
+            ? ChartJsSerializer.Serialize<object>(defaults)
+            : default(SerializedChartJsPayload);
     }
 
     /// <summary>
