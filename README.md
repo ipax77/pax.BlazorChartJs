@@ -256,6 +256,8 @@ Pass the same config instance to the chart and its legend. Set `Options.Plugins.
 
 The legend follows chart updates, including filtered, sorted and reversed labels. Hover or focus a button to highlight its dataset or slice. Press Enter or Space to toggle visibility. Hovering the chart highlights the corresponding button.
 
+The [bubble sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendBubbleChartComp.razor) connects an external table using `HighlightDatasetAsync(id)` and `ClearHighlightAsync()`. Templates can read `item.DatasetId` and `item.DataCount`. Set CSS variables such as `--pax-legend-item-padding` on a parent to adjust spacing.
+
 The [line sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor) demonstrates callbacks and custom click behavior. The [pie sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor) uses a horizontal layout with an `ItemTemplate`. See the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md#html-legends) for interaction options and migration from `LegendComponentBase`.
 
 ## Supported Plugins
@@ -306,6 +308,7 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 <details open="open"><summary>v0.9.4</summary>
 
 - Added [`HtmlLegend`](#html-legends) with automatic synchronization, keyboard controls, templates, callbacks and two-way highlighting. Existing `LegendComponentBase` subclasses can use the same synchronization.
+- Added programmatic dataset highlighting, live point counts, independent focus and pointer handling, and CSS custom properties. Canvas hover notifications are skipped when all legends opt out.
 - HTML legends follow Chart.js label filtering, sorting and reversal. Pie, doughnut and polar area legends highlight and toggle individual slices.
 - Built-in chart configurations and updates use source-generated JSON metadata. Custom configurations, derived datasets and anonymous data points continue to use reflection when enabled.
 - Chart configs and dataset updates now use compact JSON and avoid intermediate strings for datasets, axes and ticks.

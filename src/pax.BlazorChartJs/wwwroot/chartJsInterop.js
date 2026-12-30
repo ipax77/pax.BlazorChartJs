@@ -149,12 +149,16 @@ function projectItems(chart) {
   const keys = /* @__PURE__ */ new Map();
   return (chart.legend?.legendItems ?? []).map((item) => {
     const { datasetIndex, index, borderRadius } = item;
-    const id = datasetIndex == null ? "" : chart.data.datasets[datasetIndex]?.id ?? datasetIndex;
+    const dataset = datasetIndex == null ? void 0 : chart.data.datasets[datasetIndex];
+    const datasetId = stringStyle(dataset?.id);
+    const id = datasetId ?? datasetIndex ?? "";
     const target = JSON.stringify([id, index, datasetIndex == null && index == null ? item.text : null]);
     const occurrence = keys.get(target) ?? 0;
     keys.set(target, occurrence + 1);
     return {
       key: target + occurrence,
+      datasetId,
+      dataCount: Array.isArray(dataset?.data) ? dataset.data.length : void 0,
       text: String(item.text ?? ""),
       hasDatasetIndex: datasetIndex != null,
       datasetIndex: datasetIndex ?? 0,
@@ -238,6 +242,9 @@ var htmlLegendPlugin = {
       restoreHighlight(chart, state);
       args.changed = true;
     }
+    if (!state.highlightFromChart) {
+      return;
+    }
     const active = leaving ? void 0 : chart.getActiveElements()[0];
     const key = active ? state.items.find((item) => item.hasDatasetIndex ? item.datasetIndex === active.datasetIndex : item.hasIndex && item.index === active.index)?.key ?? null : null;
     if (state.chartKey !== key) {
@@ -249,7 +256,7 @@ var htmlLegendPlugin = {
     subscriptions.delete(chart);
   }
 };
-async function watchLegend(chartId, generation, enabled) {
+async function watchLegend(chartId, generation, enabled, highlightFromChart = true) {
   const chart = chartJsInterop.charts.get(chartId);
   if (!chart) {
     return;
@@ -266,9 +273,10 @@ async function watchLegend(chartId, generation, enabled) {
   const state = {
     id: chartId,
     generation,
+    highlightFromChart,
     items: [],
     snapshot: "",
-    chartKey: previous?.chartKey ?? null,
+    chartKey: highlightFromChart ? previous?.chartKey ?? null : null,
     legendKey: previous?.legendKey ?? null
   };
   subscriptions.set(chart, state);
@@ -307,14 +315,19 @@ function legendInteraction(chartId, key, action) {
   const event = { native: null, x: null, y: null };
   if (action === "click") {
     options.onClick?.call(legend, { ...event, type: "click" }, item, legend);
-  } else if (action === "hover") {
+  } else if (action === "hover" || action === "highlight") {
+    state.chartKey = null;
     state.legendKey = key;
-    options.onHover?.call(legend, { ...event, type: "mousemove" }, item, legend);
+    if (action === "hover") {
+      options.onHover?.call(legend, { ...event, type: "mousemove" }, item, legend);
+    }
     highlight(chart, item);
     chart.render();
   } else if (state.legendKey === key) {
     state.legendKey = null;
-    options.onLeave?.call(legend, { ...event, type: "mouseout" }, item, legend);
+    if (action === "leave") {
+      options.onLeave?.call(legend, { ...event, type: "mouseout" }, item, legend);
+    }
     highlight(chart);
     chart.render();
   }

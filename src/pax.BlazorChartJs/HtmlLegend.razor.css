@@ -1,6 +1,6 @@
 .pax-legend {
     display: flex;
-    gap: .25rem;
+    gap: var(--pax-legend-gap, .25rem);
 }
 
 .vertical {
@@ -15,8 +15,8 @@
 .pax-legend-item {
     display: inline-flex;
     align-items: center;
-    gap: .5rem;
-    padding: .375rem .625rem;
+    gap: var(--pax-legend-item-gap, .5rem);
+    padding: var(--pax-legend-item-padding, .375rem .625rem);
     border: 1px solid transparent;
     border-radius: .375rem;
     background: transparent;
@@ -41,8 +41,9 @@
 }
 
 .pax-legend-swatch {
-    width: 1.5rem;
-    height: .875rem;
+    flex: none;
+    width: var(--pax-legend-swatch-width, 1.5rem);
+    height: var(--pax-legend-swatch-height, .875rem);
     border: 2px solid;
     border-radius: .2rem;
 }

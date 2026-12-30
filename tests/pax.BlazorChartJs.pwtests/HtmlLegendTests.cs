@@ -31,6 +31,9 @@ public class HtmlLegendTests : ChartPageTest
         await legend.GetByText("Green", new() { Exact = true }).HoverAsync();
         await WaitForPieHighlightAsync(canvasId, 3);
         await Page.Mouse.MoveAsync(0, 0);
+        // Blue still has focus after the click. Removing pointer hover restores it.
+        await WaitForPieHighlightAsync(canvasId, 1);
+        await legend.GetByRole(AriaRole.Button, new() { Name = "Blue" }).BlurAsync();
         await WaitForPieHighlightAsync(canvasId, null);
     }
 
@@ -140,6 +143,62 @@ public class HtmlLegendTests : ChartPageTest
         await buttons.Last.ClickAsync();
         await Expect(Page.GetByText("Last clicked: Team 2")).ToBeVisibleAsync();
         Assert.That(await IsDatasetVisible(id, 1), Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task BubbleTableHighlightsByIdAndRestoresFocusAcrossUpdates(bool server)
+    {
+        var host = server ? await Startup.GetServerBaseUrlAsync() : Startup.GetSampleBaseUrl();
+        await Page.GotoAsync(host + "/htmllegendbubblechart");
+        var buttons = Page.GetByRole(AriaRole.Group, new() { Name = "Stations" }).GetByRole(AriaRole.Button);
+        await Expect(buttons).ToHaveCountAsync(2, new() { Timeout = 30000 });
+        var id = await WaitForChartAsync(Page.Locator("canvas"));
+        var south = Page.GetByRole(AriaRole.Rowheader, new() { Name = "South" });
+        var highlighted = new Regex("highlighted");
+
+        Task WaitForActive(string datasetId, int count) => Page.WaitForFunctionAsync("""
+            ({id, datasetId, count}) => {
+                const chart = Chart.getChart(id);
+                const active = chart.getActiveElements();
+                return active.length === count && active.every(p => chart.data.datasets[p.datasetIndex].id === datasetId);
+            }
+            """, new { id, datasetId, count });
+
+        await Expect(buttons.Last).ToContainTextAsync("2");
+        await buttons.First.FocusAsync();
+        await WaitForActive("north", 3);
+        await buttons.Last.HoverAsync();
+        await WaitForActive("south", 2);
+        await Page.Mouse.MoveAsync(0, 0);
+        await WaitForActive("north", 3);
+        await south.HoverAsync();
+        await WaitForActive("south", 2);
+        await Expect(buttons.Last).ToHaveClassAsync(highlighted);
+        await Expect(buttons.First).Not.ToHaveClassAsync(highlighted);
+        await Page.Mouse.MoveAsync(0, 0);
+        await WaitForActive("north", 3);
+        await buttons.First.BlurAsync();
+        await WaitForActive("", 0);
+
+        await Page.GetByLabel("Highlight from chart").UncheckAsync();
+        await south.HoverAsync();
+        await Page.GetByText("Change readings", new() { Exact = true }).EvaluateAsync("button => button.click()");
+        await Expect(buttons.First).ToContainTextAsync("South");
+        await Expect(buttons.First).ToContainTextAsync("3");
+        await Expect(buttons.First).ToHaveClassAsync(highlighted);
+        await WaitForActive("south", 3);
+        await Page.Mouse.MoveAsync(0, 0);
+        await WaitForActive("", 0);
+
+        // A wave can discard the table's dataset while a different legend button keeps focus.
+        await buttons.Last.FocusAsync();
+        await south.HoverAsync();
+        await WaitForActive("south", 3);
+        await Page.EvaluateAsync("id => { const c = Chart.getChart(id); c.data.datasets.shift(); c.update('none'); }", id);
+        await Expect(buttons).ToHaveCountAsync(1);
+        await Expect(buttons.First).ToHaveClassAsync(highlighted);
+        await WaitForActive("north", 3);
     }
 
     [Test]

@@ -12,7 +12,7 @@ namespace pax.BlazorChartJs;
 /// </remarks>
 public sealed class ChartJsInterop(IJSRuntime jsRuntime, IOptions<ChartJsSetupOptions>? options) : IAsyncDisposable
 {
-    private const string ChartJsInteropVersion = "0.9.4";
+    private const string ChartJsInteropVersion = "0.9.4.1";
     private readonly ChartJsSetupOptions? setupOptions = options?.Value;
     private readonly Lazy<Task<IJSObjectReference>> moduleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>(
             "import", $"./_content/pax.BlazorChartJs/chartJsInterop.js?v={ChartJsInteropVersion}").AsTask());
@@ -455,10 +455,10 @@ public sealed class ChartJsInterop(IJSRuntime jsRuntime, IOptions<ChartJsSetupOp
         await module.InvokeVoidAsync("setDatasetPointsActive", configGuid, datasetIndex).ConfigureAwait(false);
     }
 
-    internal async ValueTask WatchLegend(Guid configGuid, int generation, bool enabled)
+    internal async ValueTask WatchLegend(Guid configGuid, int generation, bool enabled, bool highlightFromChart)
     {
         var module = await moduleTask.Value.ConfigureAwait(false);
-        await module.InvokeVoidAsync("watchLegend", configGuid, generation, enabled).ConfigureAwait(false);
+        await module.InvokeVoidAsync("watchLegend", configGuid, generation, enabled, highlightFromChart).ConfigureAwait(false);
     }
 
     internal async ValueTask LegendInteraction(Guid configGuid, string key, string action)

@@ -4,6 +4,10 @@ public record ChartJsLegendItem
 {
     /// <summary>Stable identity for the rendered button and Chart.js interaction target.</summary>
     public string Key { get; init; } = String.Empty;
+    /// <summary>Stable dataset ID, or null for a slice or a dataset without an ID.</summary>
+    public string? DatasetId { get; init; }
+    /// <summary>Number of entries in the dataset's data array, or null for a non-dataset item.</summary>
+    public int? DataCount { get; init; }
     public bool HasDatasetIndex { get; init; }
     public bool HasIndex { get; init; }
     public double? BorderRadiusPixels { get; init; }

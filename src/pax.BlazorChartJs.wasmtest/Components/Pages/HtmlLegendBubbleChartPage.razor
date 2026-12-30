@@ -1,0 +1,15 @@
+@page "/htmllegendbubblechart"
+@using static pax.BlazorChartJs.samplelib.SourceCodeComponent
+
+<PageTitle>HTML bubble legend</PageTitle>
+
+<pax.BlazorChartJs.samplelib.HtmlLegendBubbleChartComp />
+<pax.BlazorChartJs.samplelib.SourceCodeComponent Options="options" />
+
+@code {
+    private readonly SourceCodeOptions options = new()
+    {
+        RazorUrl = "https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendBubbleChartComp.razor",
+        RawRazorUrl = "https://raw.githubusercontent.com/ipax77/pax.BlazorChartJs/main/src/pax.BlazorChartJs.samplelib/HtmlLegendBubbleChartComp.razor"
+    };
+}

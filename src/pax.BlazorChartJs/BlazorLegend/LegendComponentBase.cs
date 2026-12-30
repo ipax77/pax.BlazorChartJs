@@ -8,8 +8,13 @@ namespace pax.BlazorChartJs;
 public class LegendComponentBase : ComponentBase, IAsyncDisposable
 {
     private LegendBinding? binding;
-    private string? hoverKey;
+    private enum HighlightSource { Pointer, Focus, External }
+
+    // Most recent source wins. Leaving it restores the previous input, if still active.
+    private readonly List<(HighlightSource Source, string Key)> highlights = new(3);
+    private string? ActiveKey => highlights.Count == 0 ? null : highlights[^1].Key;
     private string? chartKey;
+    private string? appliedKey;
 
     [Parameter, EditorRequired]
     public ChartJsConfig ChartJsConfig { get; set; } = default!;
@@ -53,22 +58,31 @@ public class LegendComponentBase : ComponentBase, IAsyncDisposable
         {
             if (binding != null)
             {
-                await binding.UnsubscribeAsync(ReceiveLegend).ConfigureAwait(true);
+                await binding.UnsubscribeAsync(this).ConfigureAwait(true);
             }
             binding = ChartJsConfig.Legends;
             ReceiveLegend([], null);
-            await binding.SubscribeAsync(ReceiveLegend).ConfigureAwait(true);
         }
+        if (!HighlightFromChart)
+        {
+            chartKey = null;
+        }
+        await binding.SubscribeAsync(this).ConfigureAwait(true);
     }
 
-    private void ReceiveLegend(ChartJsLegendItem[]? items, string? activeKey)
+    internal void ReceiveLegend(ChartJsLegendItem[]? items, string? activeKey)
     {
         chartKey = activeKey;
         if (items != null)
         {
             LegendItems = [.. items];
-            var hovered = hoverKey == null ? null : LegendItems.Find(item => item.Key == hoverKey);
-            hoverKey = hovered?.Key;
+            highlights.RemoveAll(input => !LegendItems.Exists(item => item.Key == input.Key));
+            if (appliedKey != null && !LegendItems.Exists(item => item.Key == appliedKey))
+            {
+                // The plugin already cleared the removed dataset. Restore any remaining input after render.
+                appliedKey = null;
+            }
+            var hovered = ActiveKey == null ? null : LegendItems.Find(item => item.Key == ActiveKey);
             HoverItemIndex = hovered == null ? null : GetItemIndex(hovered);
         }
         StateHasChanged();
@@ -78,7 +92,7 @@ public class LegendComponentBase : ComponentBase, IAsyncDisposable
     public bool IsHighlighted(ChartJsLegendItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.Key == hoverKey || (HighlightFromChart && item.Key == chartKey);
+        return item.Key == (chartKey ?? ActiveKey);
     }
 
     /// <summary>Optional manual refresh. Chart updates refresh bound legends automatically.</summary>
@@ -107,38 +121,100 @@ public class LegendComponentBase : ComponentBase, IAsyncDisposable
         await OnItemClick.InvokeAsync(LegendItems.Find(current => current.Key == item.Key) ?? item).ConfigureAwait(true);
     }
 
-    public virtual async Task HandleLegendItemHover(MouseEventArgs e, ChartJsLegendItem item)
+    /// <summary>Highlight a dataset by its stable ID without raising pointer callbacks.
+    /// A missing or filtered ID clears the external highlight.</summary>
+    public Task HighlightDatasetAsync(string datasetId)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        if (hoverKey == item.Key)
-        {
-            return;
-        }
-
-        hoverKey = item.Key;
-        HoverItemIndex = GetItemIndex(item);
-        if (Chart is { } chart && HighlightOnHover)
-        {
-            await chart.LegendInteractionAsync(item.Key, "hover").ConfigureAwait(true);
-        }
-        await OnItemHover.InvokeAsync(item).ConfigureAwait(true);
+        ArgumentException.ThrowIfNullOrEmpty(datasetId);
+        var item = LegendItems.Find(candidate => candidate.DatasetId == datasetId);
+        return SetHighlightAsync(HighlightSource.External, item);
     }
 
-    public virtual async Task HandleLegendItemLeave(MouseEventArgs e, ChartJsLegendItem item)
+    /// <summary>Release the external highlight, preserving any pointer or keyboard highlight.</summary>
+    public Task ClearHighlightAsync() => SetHighlightAsync(HighlightSource.External, null);
+
+    public virtual Task HandleLegendItemHover(MouseEventArgs e, ChartJsLegendItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (hoverKey != item.Key)
+        return SetHighlightAsync(HighlightSource.Pointer, item);
+    }
+
+    public virtual Task HandleLegendItemLeave(MouseEventArgs e, ChartJsLegendItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return SetHighlightAsync(HighlightSource.Pointer, null, item.Key);
+    }
+
+    protected Task HandleLegendFocusAsync(ChartJsLegendItem item, bool focused)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return SetHighlightAsync(HighlightSource.Focus, focused ? item : null, item.Key);
+    }
+
+    private async Task SetHighlightAsync(HighlightSource source, ChartJsLegendItem? item, string? leavingKey = null)
+    {
+        var previous = ActiveKey;
+        int index = highlights.FindIndex(input => input.Source == source);
+        if (item == null && (index < 0 || (leavingKey != null && highlights[index].Key != leavingKey)))
         {
             return;
         }
-
-        hoverKey = null;
-        HoverItemIndex = null;
-        if (Chart is { } chart && HighlightOnHover)
+        if (index >= 0)
         {
-            await chart.LegendInteractionAsync(item.Key, "leave").ConfigureAwait(true);
+            highlights.RemoveAt(index);
         }
-        await OnItemLeave.InvokeAsync(item).ConfigureAwait(true);
+        if (item != null)
+        {
+            highlights.Add((source, item.Key));
+        }
+
+        var next = ActiveKey;
+        bool external = source == HighlightSource.External;
+        bool changed = previous != next || (item != null && chartKey != null);
+        if (!changed)
+        {
+            await SyncHighlightAsync(pointerEvent: false).ConfigureAwait(true);
+            return;
+        }
+
+        chartKey = null;
+        var target = next == null ? null : LegendItems.Find(candidate => candidate.Key == next);
+        HoverItemIndex = target == null ? null : GetItemIndex(target);
+        var interaction = SyncHighlightAsync(pointerEvent: !external && HighlightOnHover);
+        StateHasChanged();
+        await interaction.ConfigureAwait(true);
+
+        if (!external)
+        {
+            if (item == null && LegendItems.Find(candidate => candidate.Key == leavingKey) is { } left)
+            {
+                await OnItemLeave.InvokeAsync(left).ConfigureAwait(true);
+            }
+            if (target != null)
+            {
+                await OnItemHover.InvokeAsync(target).ConfigureAwait(true);
+            }
+        }
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => SyncHighlightAsync(pointerEvent: false).AsTask();
+
+    private ValueTask SyncHighlightAsync(bool pointerEvent)
+    {
+        // Explicit requests also work when automatic pointer highlighting is disabled.
+        string? key = HighlightOnHover
+            ? ActiveKey
+            : highlights.Find(input => input.Source == HighlightSource.External).Key;
+        if (key == appliedKey || Chart is not { } chart)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        var previous = appliedKey;
+        appliedKey = key;
+        return key != null
+            ? chart.LegendInteractionAsync(key, pointerEvent ? "hover" : "highlight")
+            : chart.LegendInteractionAsync(previous!, pointerEvent ? "leave" : "clear");
     }
 
     private static int GetItemIndex(ChartJsLegendItem item) => item.HasDatasetIndex ? item.DatasetIndex : item.Index;
@@ -147,7 +223,7 @@ public class LegendComponentBase : ComponentBase, IAsyncDisposable
     {
         if (binding != null)
         {
-            await binding.UnsubscribeAsync(ReceiveLegend).ConfigureAwait(false);
+            await binding.UnsubscribeAsync(this).ConfigureAwait(false);
             binding = null;
         }
         GC.SuppressFinalize(this);

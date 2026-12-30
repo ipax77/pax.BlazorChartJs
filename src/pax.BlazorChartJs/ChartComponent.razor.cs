@@ -403,9 +403,9 @@ public partial class ChartComponent : ComponentBase, IAsyncDisposable
         }
     }
 
-    internal ValueTask WatchLegendAsync(int generation, bool enabled)
+    internal ValueTask WatchLegendAsync(int generation, bool enabled, bool highlightFromChart)
     {
-        return InvokeChartInteropAsync(() => ChartJsInterop.WatchLegend(ChartJsConfig.ChartJsConfigGuid, generation, enabled));
+        return InvokeChartInteropAsync(() => ChartJsInterop.WatchLegend(ChartJsConfig.ChartJsConfigGuid, generation, enabled, highlightFromChart));
     }
 
     internal ValueTask LegendInteractionAsync(string key, string action)

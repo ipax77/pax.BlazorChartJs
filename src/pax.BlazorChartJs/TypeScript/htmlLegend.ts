@@ -12,12 +12,15 @@ export function projectItems(chart: ChartInstance | Chart) {
     const keys = new Map<string, number>();
     return (chart.legend?.legendItems ?? []).map(item => {
         const { datasetIndex, index, borderRadius } = item;
-        const id = datasetIndex == null ? "" : (chart.data.datasets[datasetIndex] as { id?: string } | undefined)?.id ?? datasetIndex;
+        const dataset = datasetIndex == null ? undefined : chart.data.datasets[datasetIndex];
+        const datasetId = stringStyle((dataset as { id?: string } | undefined)?.id);
+        const id = datasetId ?? datasetIndex ?? "";
         const target = JSON.stringify([id, index, datasetIndex == null && index == null ? item.text : null]);
         const occurrence = keys.get(target) ?? 0;
         keys.set(target, occurrence + 1);
         return {
             key: target + occurrence,
+            datasetId, dataCount: Array.isArray(dataset?.data) ? dataset.data.length : undefined,
             text: String(item.text ?? ""),
             hasDatasetIndex: datasetIndex != null, datasetIndex: datasetIndex ?? 0,
             hasIndex: index != null, index: index ?? 0,
@@ -36,6 +39,7 @@ export function projectItems(chart: ChartInstance | Chart) {
 type Subscription = {
     id: string;
     generation: number;
+    highlightFromChart: boolean;
     items: ReturnType<typeof projectItems>;
     snapshot: string;
     chartKey: string | null;
@@ -109,6 +113,9 @@ export const htmlLegendPlugin: Plugin & Record<string, unknown> = {
             restoreHighlight(chart, state);
             args.changed = true;
         }
+        if (!state.highlightFromChart) {
+            return;
+        }
         const active = leaving ? undefined : chart.getActiveElements()[0];
         const key = active ? state.items.find(item => item.hasDatasetIndex
             ? item.datasetIndex === active.datasetIndex
@@ -123,7 +130,7 @@ export const htmlLegendPlugin: Plugin & Record<string, unknown> = {
     }
 };
 
-export async function watchLegend(chartId: string, generation: number, enabled: boolean) {
+export async function watchLegend(chartId: string, generation: number, enabled: boolean, highlightFromChart = true) {
     const chart = chartJsInterop.charts.get(chartId);
     if (!chart) {
         return;
@@ -138,8 +145,9 @@ export async function watchLegend(chartId: string, generation: number, enabled: 
         return;
     }
     const state: Subscription = {
-        id: chartId, generation, items: [], snapshot: "",
-        chartKey: previous?.chartKey ?? null, legendKey: previous?.legendKey ?? null
+        id: chartId, generation, highlightFromChart, items: [], snapshot: "",
+        chartKey: highlightFromChart ? previous?.chartKey ?? null : null,
+        legendKey: previous?.legendKey ?? null
     };
     subscriptions.set(chart, state);
     await syncItems(chart, state);
@@ -163,7 +171,7 @@ function highlight(chart: ChartInstance | Chart, item?: LegendItem) {
     chart.setActiveElements(elements);
 }
 
-export function legendInteraction(chartId: string, key: string, action: "click" | "hover" | "leave") {
+export function legendInteraction(chartId: string, key: string, action: "click" | "hover" | "leave" | "highlight" | "clear") {
     const chart = chartJsInterop.charts.get(chartId);
     const state = chart && subscriptions.get(chart);
     const legend = chart?.legend;
@@ -182,14 +190,19 @@ export function legendInteraction(chartId: string, key: string, action: "click" 
     const event = { native: null, x: null, y: null };
     if (action === "click") {
         options.onClick?.call(legend, { ...event, type: "click" }, item, legend);
-    } else if (action === "hover") {
+    } else if (action === "hover" || action === "highlight") {
+        state.chartKey = null;
         state.legendKey = key;
-        options.onHover?.call(legend, { ...event, type: "mousemove" }, item, legend);
+        if (action === "hover") {
+            options.onHover?.call(legend, { ...event, type: "mousemove" }, item, legend);
+        }
         highlight(chart, item);
         chart.render();
     } else if (state.legendKey === key) {
         state.legendKey = null;
-        options.onLeave?.call(legend, { ...event, type: "mouseout" }, item, legend);
+        if (action === "leave") {
+            options.onLeave?.call(legend, { ...event, type: "mouseout" }, item, legend);
+        }
         highlight(chart);
         chart.render();
     }

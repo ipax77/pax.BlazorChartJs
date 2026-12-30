@@ -11,8 +11,8 @@
                 @onclick="e => HandleLegendItemClick(e, item)"
                 @onmouseenter="e => HandleLegendItemHover(e, item)"
                 @onmouseleave="e => HandleLegendItemLeave(e, item)"
-                @onfocus="() => HandleLegendItemHover(new MouseEventArgs(), item)"
-                @onblur="() => HandleLegendItemLeave(new MouseEventArgs(), item)">
+                @onfocus="() => HandleLegendFocusAsync(item, true)"
+                @onblur="() => HandleLegendFocusAsync(item, false)">
             @if (ItemTemplate != null)
             {
                 @ItemTemplate(item)

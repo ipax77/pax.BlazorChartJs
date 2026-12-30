@@ -177,6 +177,40 @@ Use `ToggleOnClick="false"` with `OnItemClick` to replace the click action. Simi
 
 The processed legend follows Chart.js label generation, filtering, sorting and reversal. Check `HasDatasetIndex` and `HasIndex` before using `DatasetIndex` and `Index`. Zero is valid for both. Dataset targets take precedence for mixed custom items. Pie, doughnut and polar area defaults use data indices. `BorderRadiusPixels` carries a numeric radius. Canvas-only gradients, patterns and image point styles have no CSS string equivalent.
 
+### Highlight a dataset from another control
+
+Give each dataset a unique, stable `Id`. In the [bubble sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendBubbleChartComp.razor), the table and chart share station IDs. A row can highlight a dataset even if two labels match or the datasets change order.
+
+```razor
+<HtmlLegend @ref="legend" ChartJsConfig="config" AriaLabel="Stations">
+    <ItemTemplate Context="item">@item.Text <strong>@item.DataCount</strong></ItemTemplate>
+</HtmlLegend>
+<button type="button" @onmouseenter="HighlightNorth" @onmouseleave="Clear"
+        @onfocus="HighlightNorth" @onblur="Clear">North</button>
+
+@code {
+    private HtmlLegend legend = null!;
+    private Task HighlightNorth() => legend.HighlightDatasetAsync("north");
+    private Task Clear() => legend.ClearHighlightAsync();
+}
+```
+
+Use this with a mounted chart whose config contains a dataset with `Id = "north"`. `DatasetId` and `DataCount` are nullable. The count is the number of entries in the dataset's data array, including hidden points. Default slice items have neither field.
+
+Pointer hover, keyboard focus and external requests are tracked separately. The latest input takes precedence. Clearing an external request restores the remaining hover or focus. Missing or filtered IDs clear the external request. Hidden datasets stay hidden. Programmatic calls work with `HighlightOnHover="false"` and do not fire pointer callbacks. When every bound legend sets `HighlightFromChart="false"`, canvas hover changes stay in JavaScript. Dataset updates still reach the legends.
+
+Set these CSS custom properties on a wrapper or on the legend's `Class` to adjust the default styles.
+
+```css
+.compact-legend {
+    --pax-legend-gap: .125rem;
+    --pax-legend-item-gap: .375rem;
+    --pax-legend-item-padding: .25rem;
+    --pax-legend-swatch-width: 1rem;
+    --pax-legend-swatch-height: .75rem;
+}
+```
+
 **Migrating custom markup.** Existing subclasses of `LegendComponentBase` can keep their virtual handlers, `ChartComponent` parameter and `UpdateLegend()`. The shared config now handles initialization and updates automatically. Remove manual refreshes, call the base lifecycle methods if overridden, and use `IsHighlighted(item)` to reflect both hover directions. Keep `ChartJsInitEvent` for other code that needs a live chart.
 
 ## Errors and recovery

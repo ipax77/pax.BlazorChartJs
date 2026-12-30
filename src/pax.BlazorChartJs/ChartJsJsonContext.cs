@@ -58,6 +58,7 @@ namespace pax.BlazorChartJs;
 [JsonSerializable(typeof(ChartJsSetupOptions))]
 [JsonSerializable(typeof(Plugins))]
 [JsonSerializable(typeof(FillerOptions))]
+[JsonSerializable(typeof(BlazorLegend.ChartJsLegendItem[]))]
 [JsonSerializable(typeof(HtmlLegendOptions))]
 [JsonSerializable(typeof(ChartJsData))]
 [JsonSerializable(typeof(AddDataObject))]
