@@ -241,7 +241,7 @@ Several chart events are available. By default only the init event is emitted; e
 - complete
 - resize
 
-## HTML legends (unreleased)
+## HTML legends
 
 Pass the same config instance to the chart and its legend. Set `Options.Plugins.Legend.Display = false` in the config to hide the canvas legend. Keep the Chart.js legend plugin enabled so it can build the labels.
 
@@ -256,7 +256,7 @@ Pass the same config instance to the chart and its legend. Set `Options.Plugins.
 
 The legend follows chart updates, including filtered, sorted and reversed labels. Hover or focus a button to highlight its dataset or slice. Press Enter or Space to toggle visibility. Hovering the chart highlights the corresponding button.
 
-The [line sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor) demonstrates callbacks and custom click behavior. The [pie sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor) uses a horizontal layout with an `ItemTemplate`. See the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md#html-legends-unreleased) for interaction options and migration from `LegendComponentBase`.
+The [line sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendChartComp.razor) demonstrates callbacks and custom click behavior. The [pie sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/HtmlLegendPieChartComp.razor) uses a horizontal layout with an `ItemTemplate`. See the [consumer guide](https://github.com/ipax77/pax.BlazorChartJs/blob/main/docs/llm-guide.md#html-legends) for interaction options and migration from `LegendComponentBase`.
 
 ## Supported Plugins
 
@@ -303,16 +303,20 @@ generated `../wwwroot/chartJsInterop.js` alongside the source changes.
 
 ## Changelog
 
-### Unreleased
+<details open="open"><summary>v0.9.4</summary>
 
-- Added `HtmlLegend` with automatic synchronization, keyboard controls, templates and two-way highlighting. Existing `LegendComponentBase` subclasses can use the same synchronization.
-
+- Added [`HtmlLegend`](#html-legends) with automatic synchronization, keyboard controls, templates, callbacks and two-way highlighting. Existing `LegendComponentBase` subclasses can use the same synchronization.
+- HTML legends follow Chart.js label filtering, sorting and reversal. Pie, doughnut and polar area legends highlight and toggle individual slices.
 - Built-in chart configurations and updates use source-generated JSON metadata. Custom configurations, derived datasets and anonymous data points continue to use reflection when enabled.
 - Chart configs and dataset updates now use compact JSON and avoid intermediate strings for datasets, axes and ticks.
 - `SetData(...)` preserves scalar and indexed colors and resolves `ChartJsFunction` colors. See the [callback sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventcallbackChartComp.razor).
 - A chart can retry global defaults after a serialization failure in the same scope.
+- Chart clicks with a stale dataset index now report no matching point. Activating a dataset without data clears the previous selection.
+- Updated the TypeScript development dependency and tested with Chart.js 4.6.4. The default CDN URL continues to follow Chart.js 4.x.
 
-<details open="open"><summary>v0.9.3</summary>
+</details>
+
+<details><summary>v0.9.3</summary>
 
 - Fixed partial updates in `SetDatasetsBinaryData(...)`. If any dataset is missing or a payload fails to decode, all datasets on the live chart keep their original data.
 - Fixed `SetDatasetsSmooth(...)` and `ApplyDatasetChangesSmooth(...)` so an invalid animation leaves the live chart's datasets, labels, and options unchanged. Custom transitions are checked against the proposed options and dataset types, including type changes in mixed charts.

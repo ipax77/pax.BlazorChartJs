@@ -12,7 +12,7 @@ namespace pax.BlazorChartJs;
 /// </remarks>
 public sealed class ChartJsInterop(IJSRuntime jsRuntime, IOptions<ChartJsSetupOptions>? options) : IAsyncDisposable
 {
-    private const string ChartJsInteropVersion = "0.9.3.2";
+    private const string ChartJsInteropVersion = "0.9.4";
     private readonly ChartJsSetupOptions? setupOptions = options?.Value;
     private readonly Lazy<Task<IJSObjectReference>> moduleTask = new(() => jsRuntime.InvokeAsync<IJSObjectReference>(
             "import", $"./_content/pax.BlazorChartJs/chartJsInterop.js?v={ChartJsInteropVersion}").AsTask());

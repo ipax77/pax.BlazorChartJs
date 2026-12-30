@@ -2,7 +2,7 @@
 
 This guide is for coding agents and developers adding charts to an application. For work on the library itself, read [AGENTS.md](https://github.com/ipax77/pax.BlazorChartJs/blob/main/AGENTS.md).
 
-The current source targets .NET 10 and wraps Chart.js 4.x. The examples use the 0.9.3 API, including the error-boundary behavior introduced in 0.9.2. Check the application's installed package version before using newer APIs. This package is `pax.BlazorChartJs`, not `ChartJs.Blazor` or another wrapper. Prefer these examples and the matching source/tag over remembered APIs from other packages.
+The current source targets .NET 10 and wraps Chart.js 4.x. The examples use the 0.9.4 API, including the error-boundary behavior introduced in 0.9.2. Check the application's installed package version before using newer APIs. This package is `pax.BlazorChartJs`, not `ChartJs.Blazor` or another wrapper. Prefer these examples and the matching source/tag over remembered APIs from other packages.
 
 ## Install and configure
 
@@ -123,9 +123,9 @@ Set `options.ChartJsCallbacksModuleLocation = "/chartJsCallbacks.js"` in `AddCha
 
 For C# notifications, use `OnEventTriggered` and enable the appropriate option flag, such as `config.Options.Plugins.Legend.OnClickEvent = true`. Only initialization notifications are enabled by default. See the [events sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventsComp.razor) and [callback sample](https://github.com/ipax77/pax.BlazorChartJs/blob/main/src/pax.BlazorChartJs.samplelib/EventcallbackChartComp.razor).
 
-## HTML legends (unreleased)
+## HTML legends
 
-Check your installed version before using `HtmlLegend`. In an interactive component, share one config with the chart. Set `Legend.Display = false` to hide the canvas legend. Leave the Chart.js legend plugin enabled. Include the host's generated `{AssemblyName}.styles.css` for the default component styles.
+`HtmlLegend` requires v0.9.4 or later. In an interactive component, share one config with the chart. Set `Legend.Display = false` to hide the canvas legend. Leave the Chart.js legend plugin enabled. Include the host's generated `{AssemblyName}.styles.css` for the default component styles.
 
 ```razor
 @using pax.BlazorChartJs

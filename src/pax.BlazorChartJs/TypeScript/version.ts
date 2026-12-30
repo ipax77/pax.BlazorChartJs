@@ -1,1 +1,1 @@
-export const chartJsInteropVersion = "0.9.3.2";
+export const chartJsInteropVersion = "0.9.4";

@@ -139,7 +139,7 @@ function isChartJsFunctionMarker(value, path) {
 }
 
 // version.ts
-var chartJsInteropVersion = "0.9.3.2";
+var chartJsInteropVersion = "0.9.4";
 
 // htmlLegend.ts
 function stringStyle(value) {
